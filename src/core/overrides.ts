@@ -48,3 +48,20 @@ export function listOverrides(na: NAFile, ov?: NAOverrides): OverrideEntry[] {
 }
 
 export const psiSymbol: Record<PsiKey, string> = { psi0: 'ψ0', psi1: 'ψ1', psi2: 'ψ2' };
+
+/** Slå sammen overstyringer: b går foran a for hver ψ-verdi. Begrunnelsene beholdes begge. */
+export function mergeOverrides(a?: NAOverrides, b?: NAOverrides): NAOverrides | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const psi: NAOverrides['psi'] = { ...a.psi };
+  for (const [cat, vals] of Object.entries(b.psi ?? {}) as [
+    VariableCategory,
+    Partial<PsiValues>,
+  ][]) {
+    psi[cat] = { ...psi[cat], ...vals };
+  }
+  const reasons = [a.reason && `Prosjekt: ${a.reason}`, b.reason && `Bjelke: ${b.reason}`].filter(
+    Boolean,
+  );
+  return { psi, reason: reasons.join(' ') || undefined };
+}

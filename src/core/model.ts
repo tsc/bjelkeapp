@@ -9,6 +9,8 @@ export type ConsequenceClass = 'CC1' | 'CC2' | 'CC3';
 export type ProjectSettings = {
   serviceClass: ServiceClass;
   consequenceClass: ConsequenceClass;
+  /** NA-overstyringer for hele prosjektet. Bjelkens egne overstyringer går foran. */
+  overrides?: NAOverrides;
 };
 
 export type SimpleSpan = { kind: 'simple'; L: number };
@@ -97,4 +99,22 @@ export type CheckResult = {
   steps: CalcStep[];
   /** Ekstra informasjon, f.eks. foreslått minste opplegglengde. */
   notes?: string[];
+};
+
+/** Kobling mellom bjelker (fase 3: Dunkerley og reaksjon som last). */
+export type BeamLink = {
+  carried: string;
+  carrier: string;
+  supportIndex: number;
+  x: number;
+  useForFrequency: boolean;
+  useAsLoad: boolean;
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  settings: ProjectSettings;
+  beams: Beam[];
+  links: BeamLink[];
 };

@@ -562,3 +562,69 @@ textarea {
   stroke: var(--muted);
   stroke-width: 1;
 }
+.project-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.grow {
+  flex: 1 1 200px;
+}
+.counts {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.bulk select {
+  max-width: 220px;
+}
+.project-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+.project-table td.left,
+.project-table th.left {
+  text-align: left;
+}
+.project-table .sel {
+  width: 36px;
+  text-align: center;
+  position: sticky;
+  left: 0;
+  background: var(--card);
+  z-index: 1;
+}
+.project-table tbody th {
+  left: 36px;
+}
+.project-table .sel input {
+  min-height: auto;
+  width: 18px;
+  height: 18px;
+}
+.project-table tr.selected > * {
+  background: var(--warn-bg);
+}
+.link-btn {
+  border: none;
+  padding: 0;
+  min-height: auto;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-align: left;
+}
+.beam-switch {
+  max-width: 420px;
+  margin-bottom: 12px;
+}
