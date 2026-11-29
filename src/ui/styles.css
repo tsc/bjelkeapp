@@ -745,3 +745,12 @@ td.proposal .dim {
   height: 16px;
   margin: 0;
 }
+/* Nedtrekkslister skal aldri bli bredere enn kortet de står i (lange valgtekster på mobil). */
+select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.proposal-bar .row > select {
+  flex: 1 1 100%;
+}

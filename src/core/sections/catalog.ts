@@ -83,7 +83,8 @@ export function findCatalogSection(
 
 export function membersLabel(members: number[]): string {
   if (members.length <= 1) return '';
-  return members.every((m) => m === members[0])
-    ? `${members.length}×${members[0]}`
-    : members.join('+');
+  // Like bredder samles: [90, 90] → «2×90», [115, 140, 140] → «115+2×140».
+  const counts = new Map<number, number>();
+  for (const m of [...members].sort((x, y) => x - y)) counts.set(m, (counts.get(m) ?? 0) + 1);
+  return [...counts].map(([w, n]) => (n > 1 ? `${n}×${w}` : `${w}`)).join('+');
 }

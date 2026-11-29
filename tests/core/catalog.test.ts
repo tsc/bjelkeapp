@@ -9,7 +9,7 @@ import {
 describe('limtrekatalog med sammensatte bredder', () => {
   it('gir enkle og sammensatte bredder', () => {
     const w = catalogWidths().map((x) => x.b);
-    expect(w).toEqual([90, 115, 140, 180, 205, 230, 255, 280]);
+    expect(w).toEqual([90, 115, 140, 180, 205, 230, 255, 270, 280, 295, 320, 345, 370, 395, 420]);
   });
 
   it('2×90 = 180 og 90+115 = 205', () => {
@@ -17,6 +17,9 @@ describe('limtrekatalog med sammensatte bredder', () => {
     expect(findCatalogSection(205, 405)?.members).toEqual([90, 115]);
     expect(membersLabel([90, 90])).toBe('2×90');
     expect(membersLabel([90, 115])).toBe('90+115');
+    expect(membersLabel([140, 140, 140])).toBe('3×140');
+    expect(membersLabel([115, 140, 140])).toBe('115+2×140');
+    expect(findCatalogSection(420, 405)?.members).toEqual([140, 140, 140]);
   });
 
   it('230 kan være 2×115 eller 90+140; den med lagervare foretrekkes', () => {

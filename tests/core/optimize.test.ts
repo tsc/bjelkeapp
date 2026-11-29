@@ -34,7 +34,14 @@ describe('standardmål', () => {
       '205 (90+115)',
       '230 (90+140)',
       '255 (115+140)',
+      '270 (3×90)',
       '280 (2×140)',
+      '295 (2×90+115)',
+      '320 (2×90+140)',
+      '345 (90+115+140)',
+      '370 (90+2×140)',
+      '395 (115+2×140)',
+      '420 (3×140)',
     ]);
   });
 
@@ -239,6 +246,23 @@ describe('bredde først og høyde først', () => {
       );
     const free = proposeSection(heavyish, undefined, 'heightFirst', { maxWidth: 140 });
     expect(free.ok && free.section.b).toBeLessThan(140);
+  });
+
+  it('maks antall deler', () => {
+    const wide: Beam = {
+      ...heavyish,
+      loads: [
+        { id: 'g', category: 'G', loads: [{ kind: 'line', q: 8 / 3 }] },
+        { id: 's', category: 'S', loads: [{ kind: 'line', q: 8 }] },
+      ],
+    };
+    const three = proposeSection(wide, undefined, 'widthFirst', { maxHeight: 495 });
+    expect(three.ok).toBe(true);
+    if (three.ok) expect(three.section.members.length).toBe(3);
+    const two = proposeSection(wide, undefined, 'widthFirst', { maxHeight: 495, maxMembers: 2 });
+    if (two.ok) expect(two.section.members.length).toBeLessThanOrEqual(2);
+    const one = proposeSection(heavyish, undefined, 'widthFirst', { maxMembers: 1 });
+    expect(one.ok && one.section.members.length).toBe(1);
   });
 
   it('respekterer maks bredde og maks høyde', () => {

@@ -29,6 +29,7 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
   const [maxWidth, setMaxWidth] = useState<number>();
   const [maxHeight, setMaxHeight] = useState<number>();
   const [notSmaller, setNotSmaller] = useState(true);
+  const [maxMembers, setMaxMembers] = useState(3);
   const [extended, setExtended] = useState(false);
   const [groups, setGroups] = useState<CheckGroup[]>(ALL_GROUPS);
   const [progress, setProgress] = useState<{ done: number; total: number }>();
@@ -52,6 +53,7 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
           maxWidth,
           maxHeight,
           notSmaller,
+          maxMembers,
         }),
         groups,
       });
@@ -98,6 +100,14 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
         </label>
       )}
       <div className="row">
+        <label className="field">
+          <span className="field-label">Maks antall deler</span>
+          <select value={maxMembers} onChange={(e) => setMaxMembers(Number(e.target.value))}>
+            <option value={1}>1 (bare enkeltprofiler)</option>
+            <option value={2}>2 (opptil 280 mm)</option>
+            <option value={3}>3 (opptil 420 mm)</option>
+          </select>
+        </label>
         <NumberField
           label="Maks bredde"
           unit="mm"
