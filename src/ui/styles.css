@@ -450,3 +450,64 @@ details summary {
   display: block;
   margin-bottom: 6px;
 }
+textarea {
+  font: inherit;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  resize: vertical;
+}
+.psi-table td {
+  vertical-align: top;
+  padding: 6px;
+}
+.psi-table .field.cell {
+  margin: 0;
+}
+.psi-table .field.cell input {
+  width: 4.5em;
+  text-align: right;
+  min-height: 36px;
+  padding: 6px 8px;
+}
+.psi-table td.overridden input {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-weight: 600;
+}
+.psi-table .reset {
+  display: block;
+  margin-top: 4px;
+  min-height: auto;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: none;
+}
+.pf summary {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.pf ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+.combo-factors {
+  margin: 4px 0 8px;
+}
+.combo-factors summary {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.formula-text {
+  text-align: left;
+  color: var(--muted);
+}
+.combo-factors thead th:nth-child(3) {
+  text-align: left;
+}

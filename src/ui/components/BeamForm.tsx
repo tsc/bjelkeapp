@@ -5,6 +5,7 @@ import { categoryLabel, durationText } from '../labels';
 import { NumberField } from './NumberField';
 import { DEFAULT_SUPPORT_LENGTH } from '../../core/beam';
 import { SectionPicker, type Lock } from './SectionPicker';
+import { LoadFactors } from './LoadFactors';
 
 type Props = {
   beam: Beam;
@@ -312,6 +313,7 @@ export function BeamForm({ beam, onChange, onOptimize, optimizeResult }: Props) 
           + Nytt lasttilfelle
         </button>
       </section>
+      <LoadFactors beam={beam} onChange={onChange} />
     </div>
   );
 }

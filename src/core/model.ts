@@ -1,5 +1,6 @@
 // Datamodell (PLAN.md §3). Interne enheter: N, mm, MPa, kg.
 import type { LoadCategory, LoadDuration, ServiceClass } from './materials/schema';
+import type { NAOverrides } from './overrides';
 
 export type { LoadCategory, LoadDuration, ServiceClass };
 
@@ -64,6 +65,8 @@ export type Beam = {
   deflectionLimits?: DeflectionLimits;
   /** Egenvekt legges til som eget G-tilfelle. Standard på. */
   selfWeight?: boolean;
+  /** Overstyrte NA-verdier (ψ-faktorer) med begrunnelse. */
+  overrides?: NAOverrides;
   /** Svingningskontroll (7.3) for gulv. Standard på. */
   checkVibration?: boolean;
   /** Se bort fra laster nær opplegg ved skjærkontroll (6.1.7(3)). Standard av. */
