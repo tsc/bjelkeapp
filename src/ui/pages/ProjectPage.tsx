@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { listMaterials, naData } from '../../core/materials';
-import type { Beam, ConsequenceClass, ProjectSettings, ServiceClass } from '../../core/model';
+import {
+  DEFAULT_VIBRATION_CRITERION,
+  type Beam,
+  type ConsequenceClass,
+  type ProjectSettings,
+  type ServiceClass,
+  type VibrationCriterion,
+} from '../../core/model';
 import type { VariableCategory } from '../../core/overrides';
 import {
   applyBulk,
@@ -14,7 +21,7 @@ import { formatNumber } from '../../core/units';
 import { LoadFactors } from '../components/LoadFactors';
 import { ProjectList } from '../components/ProjectList';
 import type { ProjectsApi } from '../useProject';
-import { utilClass } from '../labels';
+import { utilClass, vibrationCriterionLabel } from '../labels';
 
 type Props = {
   api: ProjectsApi;
@@ -213,7 +220,26 @@ export function ProjectPage({ api, onOpenBeam }: Props) {
               <option>CC3</option>
             </select>
           </label>
+          <label className="field">
+            <span className="field-label">Svingningskriterium</span>
+            <select
+              value={settings.vibrationCriterion ?? DEFAULT_VIBRATION_CRITERION}
+              onChange={(e) =>
+                setSettings({ vibrationCriterion: e.target.value as VibrationCriterion })
+              }
+            >
+              {(Object.keys(vibrationCriterionLabel) as VibrationCriterion[]).map((k) => (
+                <option key={k} value={k}>
+                  {vibrationCriterionLabel[k]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+        <p className="hint">
+          Velg «bare f1» når et dekke (f.eks. CLT) ligger oppå bjelkene og fordeler punktlast.
+          Bjelker kan overstyre valget.
+        </p>
         <div className="row">
           <button type="button" onClick={() => download(project.name, serializeProject(project))}>
             Lagre som fil (JSON)

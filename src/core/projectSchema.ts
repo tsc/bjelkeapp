@@ -65,6 +65,7 @@ export const BeamSchema = z.object({
   selfWeight: z.boolean().optional(),
   overrides: OverridesSchema.optional(),
   checkVibration: z.boolean().optional(),
+  vibrationCriterion: z.enum(['f1', 'f1+w']).optional(),
   reduceShearNearSupport: z.boolean().optional(),
 });
 
@@ -75,6 +76,7 @@ export const ProjectSchema = z.object({
     serviceClass: ServiceClass,
     consequenceClass: z.enum(['CC1', 'CC2', 'CC3']),
     overrides: OverridesSchema.optional(),
+    vibrationCriterion: z.enum(['f1', 'f1+w']).optional(),
   }),
   beams: z.array(BeamSchema),
   links: z.array(

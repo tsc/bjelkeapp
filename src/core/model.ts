@@ -6,11 +6,21 @@ export type { LoadCategory, LoadDuration, ServiceClass };
 
 export type ConsequenceClass = 'CC1' | 'CC2' | 'CC3';
 
+/**
+ * Svingningskriterium (7.3):
+ * - 'f1': bare egenfrekvens f1 ≥ f1,min (f.eks. når et dekke som CLT ligger oppå og fordeler punktlast)
+ * - 'f1+w': i tillegg nedbøyning for 1 kN punktlast, w/F ≤ a
+ */
+export type VibrationCriterion = 'f1' | 'f1+w';
+export const DEFAULT_VIBRATION_CRITERION: VibrationCriterion = 'f1+w';
+
 export type ProjectSettings = {
   serviceClass: ServiceClass;
   consequenceClass: ConsequenceClass;
   /** NA-overstyringer for hele prosjektet. Bjelkens egne overstyringer går foran. */
   overrides?: NAOverrides;
+  /** Svingningskriterium for prosjektet. Standard 'f1+w'. */
+  vibrationCriterion?: VibrationCriterion;
 };
 
 export type SimpleSpan = { kind: 'simple'; L: number };
@@ -71,6 +81,8 @@ export type Beam = {
   overrides?: NAOverrides;
   /** Svingningskontroll (7.3) for gulv. Standard på. */
   checkVibration?: boolean;
+  /** Svingningskriterium for bjelken. Mangler det, gjelder prosjektets. */
+  vibrationCriterion?: VibrationCriterion;
   /** Se bort fra laster nær opplegg ved skjærkontroll (6.1.7(3)). Standard av. */
   reduceShearNearSupport?: boolean;
 };
