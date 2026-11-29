@@ -20,6 +20,8 @@ import {
 import { formatNumber } from '../../core/units';
 import { LoadFactors } from '../components/LoadFactors';
 import { ProjectList } from '../components/ProjectList';
+import { ProposalBar, ProposalCell } from '../components/Proposals';
+import { currentProposal, type Proposals } from '../proposals';
 import type { ProjectsApi } from '../useProject';
 import { utilClass, vibrationCriterionLabel } from '../labels';
 
@@ -99,6 +101,12 @@ export function ProjectPage({ api, onOpenBeam }: Props) {
   const [filter, setFilter] = useState('');
   const [show, setShow] = useState<'all' | 'warn' | 'bad'>('all');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'name', dir: 1 });
+  const [proposals, setProposals] = useState<Proposals>(new Map());
+  const replaceBeams = (changed: Beam[]) => {
+    const byId = new Map(changed.map((b) => [b.id, b]));
+    onChange({ ...project, beams: project.beams.map((b) => byId.get(b.id) ?? b) });
+  };
+  const showProposals = proposals.size > 0;
 
   const sortValue = (b: Beam): string | number => {
     const s = summaries.get(b.id)!;
@@ -284,6 +292,14 @@ export function ProjectPage({ api, onOpenBeam }: Props) {
           </button>
         </div>
 
+        <ProposalBar
+          project={project}
+          selectedIds={ids}
+          proposals={proposals}
+          setProposals={setProposals}
+          onApply={replaceBeams}
+        />
+
         {ids.length > 0 && (
           <div className="bulk">
             <strong>{ids.length} valgt</strong>
@@ -407,6 +423,7 @@ export function ProjectPage({ api, onOpenBeam }: Props) {
                 </th>
                 {header('name', 'Navn')}
                 {header('max', 'maks η')}
+                {showProposals && <th className="left">Forslag</th>}
                 {header('material', 'Material')}
                 {header('section', 'b×h')}
                 {header('L', 'L (m)')}
@@ -435,6 +452,13 @@ export function ProjectPage({ api, onOpenBeam }: Props) {
                       </button>
                     </th>
                     {s.error ? <td className="u-bad">⚠</td> : <Eta v={s.maxEta} />}
+                    {showProposals && (
+                      <ProposalCell
+                        beam={b}
+                        p={currentProposal(proposals, b)}
+                        onApply={(nb) => replaceBeams([nb])}
+                      />
+                    )}
                     <td className="left">{b.material}</td>
                     <td className="left">
                       {b.section.b}×{b.section.h}

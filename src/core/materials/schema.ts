@@ -58,6 +58,7 @@ export const DimensionsFileSchema = z.object({
       .array(z.object({ b: mm, h: mm, stock: z.boolean(), nobb: z.string().optional() }))
       .min(1),
     composite: z.object({ maxMembers: z.number().int().min(1).max(3), note: z.string() }),
+    customHeights: z.object({ max: mm, step: mm, note: z.string() }).optional(),
     todo: z.string().optional(),
   }),
   solid: z.array(z.tuple([mm, mm])).min(1),

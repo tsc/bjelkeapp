@@ -61,6 +61,7 @@ export function bearingCheck(a: BeamAnalysis): CheckResult {
   const fc90d = (kmod: number) => (kmod * material.fc90_k) / a.gammaM;
   const steps: CalcStep[] = [];
   const notes: string[] = [];
+  const values: Record<string, number | undefined> = {};
   let worst = { eta: 0, combo: '' };
   a.supportsX.forEach((_, i) => {
     const length = a.supports[i].length;
@@ -122,6 +123,7 @@ export function bearingCheck(a: BeamAnalysis): CheckResult {
       },
     );
     const lmin = minimumBearingLength(a, i, F, fc90d(kmod));
+    values[`minLength${i + 1}`] = lmin;
     notes.push(
       lmin !== undefined
         ? `Opplegg ${i + 1}: minste opplegglengde ${lmin} mm (valgt ${length} mm).`
@@ -136,5 +138,6 @@ export function bearingCheck(a: BeamAnalysis): CheckResult {
     governingCombo: worst.combo,
     steps,
     notes,
+    values,
   };
 }
