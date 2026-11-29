@@ -116,9 +116,18 @@
   },
   "kcr": 0.67,
   "kc90": {
-    "solid": 1.25,
-    "glulam": 1.5,
-    "default": 1.0
+    "default": 1.0,
+    "continuous": {
+      "solid": 1.25,
+      "glulam": 1.5
+    },
+    "discrete": {
+      "solid": 1.5,
+      "glulam": 1.75,
+      "maxBearingLength": 400
+    },
+    "minDistanceFactor": 2,
+    "todo": "TODO verifiser: NS-EN 1995-1-1 6.1.5(4) (A1). Vilkår l1 ≥ 2h. Bjelkeopplegg regnes som «discrete supports»."
   },
   "loadDuration": {
     "G": "P",
@@ -181,9 +190,9 @@
       "useCombinationFactor": true
     },
     "eq610b": {
-      "gammaG": 1.35,
-      "xi": 0.89,
-      "gammaQ": 1.5
+      "xiGammaG": 1.2,
+      "gammaQ": 1.5,
+      "note": "ξ·γG = 0,89·1,35 ≈ 1,2 (NA tabell NA.A1(B)). TODO verifiser."
     },
     "gammaGfav": 1.0
   },
@@ -197,5 +206,34 @@
     "fin": 200,
     "netFin": 250,
     "todo": "TODO verifiser: anbefalte grenser L/x (NA tabell 7.2) og prosjektets krav."
+  },
+  "bearing": {
+    "extension": 30,
+    "todo": "TODO verifiser: effektiv kontaktlengde øker med inntil 30 mm på hver side (6.1.5(1))."
+  },
+  "lateralTorsional": {
+    "lefFactor": {
+      "uniform": 0.9,
+      "point": 0.8,
+      "moment": 1.0
+    },
+    "loadPositionAdd": {
+      "top": 2.0,
+      "centroid": 0.0,
+      "bottom": -0.5
+    },
+    "kcrit": {
+      "lambda1": 0.75,
+      "lambda2": 1.4,
+      "a": 1.56,
+      "b": 0.75
+    },
+    "todo": "TODO verifiser: tabell 6.1 og 6.3.3(3)-(4). For 2-spenn brukes faktoren per spenn som forenkling."
+  },
+  "vibration": {
+    "f1Min": 8.0,
+    "pointLoad": 1000,
+    "wMaxPerkN": 1.5,
+    "todo": "TODO verifiser: NA-kriterium for 7.3. Grense for nedbøyning av 1 kN punktlast (mm/kN) må velges per prosjekt."
   }
 }

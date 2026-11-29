@@ -55,6 +55,7 @@ export const DimensionsFileSchema = z.object({
 export type DimensionsFile = z.infer<typeof DimensionsFileSchema>;
 
 const factor = z.number().nonnegative();
+const positiveNum = z.number().positive();
 const DurationSchema = z.enum(['P', 'L', 'M', 'S', 'I']);
 export type LoadDuration = z.infer<typeof DurationSchema>;
 const ServiceClassKey = z.enum(['1', '2', '3']);
@@ -84,7 +85,30 @@ export const NAFileSchema = z.object({
   kdef: PerType(KdefTable),
   kh: PerType(KhSchema),
   kcr: z.number().positive().max(1),
-  kc90: z.object({ solid: z.number().min(1), glulam: z.number().min(1), default: z.number() }),
+  kc90: z.object({
+    default: z.number().positive(),
+    continuous: z.object({ solid: z.number().min(1), glulam: z.number().min(1) }),
+    discrete: z.object({
+      solid: z.number().min(1),
+      glulam: z.number().min(1),
+      maxBearingLength: z.number().positive(),
+    }),
+    minDistanceFactor: z.number().positive(),
+    todo: z.string().optional(),
+  }),
+  bearing: z.object({ extension: z.number().nonnegative(), todo: z.string().optional() }),
+  lateralTorsional: z.object({
+    lefFactor: z.object({ uniform: positiveNum, point: positiveNum, moment: positiveNum }),
+    loadPositionAdd: z.object({ top: z.number(), centroid: z.number(), bottom: z.number() }),
+    kcrit: z.object({ lambda1: positiveNum, lambda2: positiveNum, a: positiveNum, b: positiveNum }),
+    todo: z.string().optional(),
+  }),
+  vibration: z.object({
+    f1Min: positiveNum,
+    pointLoad: positiveNum,
+    wMaxPerkN: positiveNum,
+    todo: z.string().optional(),
+  }),
   loadDuration: z
     .record(LoadCategorySchema, DurationSchema)
     .and(z.object({ todo: z.string().optional() })),
@@ -94,7 +118,7 @@ export const NAFileSchema = z.object({
   ),
   partialFactors: z.object({
     eq610a: z.object({ gammaG: factor, gammaQ: factor, useCombinationFactor: z.boolean() }),
-    eq610b: z.object({ gammaG: factor, xi: factor.max(1), gammaQ: factor }),
+    eq610b: z.object({ xiGammaG: factor, gammaQ: factor, note: z.string().optional() }),
     gammaGfav: factor,
   }),
   KFI: z.object({ CC1: factor, CC2: factor, CC3: factor }),

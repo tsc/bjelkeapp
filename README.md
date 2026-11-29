@@ -4,6 +4,16 @@ Kapasitet og utnyttelse av trebjelker (heltre, limtre, LVL) etter NS-EN 1995-1-1
 
 Se [PLAN.md](PLAN.md) for plan og faser.
 
+## Status
+
+- **Fase 0** ✅ Oppsett, datafiler med zod-validering, materialoppslag.
+- **Fase 1** ✅ Enkeltbjelke (ett spenn og 2 spenn), Timoshenko-FE-løser, lastkombinasjoner
+  (6.10a/b, SLS), kontroller for bøyning, skjær, trykk ⊥ fiber, kipping, nedbøyning og
+  svingninger, reaksjoner og bjelkedetalj med alle CalcSteps. Verifikasjonseksempler i
+  `tests/verification`.
+
+Alle tallverdier fra standarder er merket «TODO verifiser» til de er kontrollert.
+
 ## Kom i gang
 
 ```bash
