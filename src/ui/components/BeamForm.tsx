@@ -8,11 +8,12 @@ import type {
   ServiceClass,
 } from '../../core/model';
 import { kN, kNm2, m } from '../../core/units';
-import { categoryLabel, durationText } from '../labels';
+import { categoryLabel, durationText, vibrationCriterionLabel } from '../labels';
 import { NumberField } from './NumberField';
 import { DEFAULT_SUPPORT_LENGTH } from '../../core/beam';
 import { SectionPicker, type Lock } from './SectionPicker';
 import { LoadFactors } from './LoadFactors';
+import { DEFAULT_VIBRATION_CRITERION, type VibrationCriterion } from '../../core/model';
 import { applyOverrides, type VariableCategory } from '../../core/overrides';
 
 type Props = {
@@ -227,6 +228,35 @@ export function BeamForm({ beam, onChange, onOptimize, optimizeResult, settings 
           />
           Kontroller svingninger (gulv, 7.3)
         </label>
+        {beam.checkVibration !== false && (
+          <label className="field">
+            <span className="field-label">Svingningskriterium</span>
+            <select
+              value={beam.vibrationCriterion ?? ''}
+              onChange={(e) =>
+                set({
+                  vibrationCriterion: (e.target.value || undefined) as
+                    VibrationCriterion | undefined,
+                })
+              }
+            >
+              <option value="">
+                Prosjekt (
+                {
+                  vibrationCriterionLabel[
+                    settings.vibrationCriterion ?? DEFAULT_VIBRATION_CRITERION
+                  ]
+                }
+                )
+              </option>
+              {(Object.keys(vibrationCriterionLabel) as VibrationCriterion[]).map((k) => (
+                <option key={k} value={k}>
+                  {vibrationCriterionLabel[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="check">
           <input
             type="checkbox"

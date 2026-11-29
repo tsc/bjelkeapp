@@ -55,7 +55,8 @@ export function vibrationCheck(a: BeamAnalysis): CheckResult {
   const wPerkN = (w1 / v.pointLoad) * 1000;
   const etaF = Number.isFinite(f1) ? v.f1Min / f1 : 0;
   const etaW = wPerkN / v.wMaxPerkN;
-  const eta = Math.max(etaF, etaW);
+  const useW = a.vibrationCriterion === 'f1+w';
+  const eta = useW ? Math.max(etaF, etaW) : etaF;
   const span = a.spans.length > 1 ? ` (spenn ${wSpan + 1})` : '';
   return {
     id: 'vibration',
@@ -111,19 +112,30 @@ export function vibrationCheck(a: BeamAnalysis): CheckResult {
         substituted: `\\frac{w}{F} = ${tex(wPerkN)}\\ \\text{mm/kN},\\quad a = ${tex(v.wMaxPerkN)}\\ \\text{mm/kN}`,
         value: wPerkN,
         unit: 'mm/kN',
-        note: 'Enkeltbjelke uten lastfordeling til nabobjelker.',
+        note: useW
+          ? 'Enkeltbjelke uten lastfordeling til nabobjelker.'
+          : 'Til informasjon. Ikke kontrollert: valgt kriterium er bare f1 (dekket fordeler punktlast).',
       },
-      {
-        id: 'vib-w1-eta',
-        title: 'Krav til stivhet',
-        clause: `${EC5} 7.3.3 (7.3)`,
-        formula: '\\eta = \\frac{w/F}{a} \\leq 1',
-        substituted: `\\eta = \\frac{${tex(wPerkN)}}{${tex(v.wMaxPerkN)}} = ${tex(etaW)}`,
-        value: etaW,
-        unit: '',
-        utilization: etaW,
-      },
+      ...(useW
+        ? [
+            {
+              id: 'vib-w1-eta',
+              title: 'Krav til stivhet',
+              clause: `${EC5} 7.3.3 (7.3)`,
+              formula: '\\eta = \\frac{w/F}{a} \\leq 1',
+              substituted: `\\eta = \\frac{${tex(wPerkN)}}{${tex(v.wMaxPerkN)}} = ${tex(etaW)}`,
+              value: etaW,
+              unit: '',
+              utilization: etaW,
+            },
+          ]
+        : []),
     ],
-    notes: [`TODO verifiser: NA-kriterium (f₁ ≥ ${v.f1Min} Hz, w/F ≤ ${v.wMaxPerkN} mm/kN).`],
+    notes: [
+      useW
+        ? `Kriterium: f₁ ≥ ${v.f1Min} Hz og w/F ≤ ${v.wMaxPerkN} mm/kN.`
+        : `Kriterium: bare f₁ ≥ ${v.f1Min} Hz.`,
+      'TODO verifiser: NA-kriterium for 7.3.',
+    ],
   };
 }

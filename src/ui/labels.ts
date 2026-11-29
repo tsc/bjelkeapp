@@ -1,4 +1,4 @@
-import type { LoadCategory, LoadDuration } from '../core/model';
+import type { LoadCategory, LoadDuration, VibrationCriterion } from '../core/model';
 
 export const categoryLabel: Record<LoadCategory, string> = {
   G: 'G – egenlast',
@@ -24,3 +24,8 @@ export function utilClass(eta: number): string {
   if (!Number.isFinite(eta)) return 'u-bad';
   return eta > 1 ? 'u-bad' : eta >= 0.8 ? 'u-warn' : 'u-ok';
 }
+
+export const vibrationCriterionLabel: Record<VibrationCriterion, string> = {
+  f1: 'Bare f1 ≥ 8 Hz',
+  'f1+w': 'f1 ≥ 8 Hz og w/F (1 kN)',
+};

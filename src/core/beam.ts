@@ -13,7 +13,16 @@ import {
 } from './loads';
 import { getMaterial, kdef as kdefLookup, kmod as kmodLookup, naData } from './materials';
 import type { Material, NAFile } from './materials/schema';
-import type { Beam, CheckResult, LoadCase, ProjectSettings, ServiceClass, Support } from './model';
+import {
+  DEFAULT_VIBRATION_CRITERION,
+  type Beam,
+  type CheckResult,
+  type LoadCase,
+  type ProjectSettings,
+  type ServiceClass,
+  type Support,
+  type VibrationCriterion,
+} from './model';
 import { rectSection, type RectSection } from './sections';
 import { applyOverrides, listOverrides, mergeOverrides, psiSymbol } from './overrides';
 import { formatNumber } from './units';
@@ -32,6 +41,7 @@ export type BeamAnalysis = {
   material: Material;
   section: RectSection;
   serviceClass: ServiceClass;
+  vibrationCriterion: VibrationCriterion;
   gammaM: number;
   kdef: number;
   spans: number[];
@@ -176,6 +186,8 @@ export function analyzeBeam(beam: Beam, settings: ProjectSettings = defaultSetti
     material,
     section,
     serviceClass,
+    vibrationCriterion:
+      beam.vibrationCriterion ?? settings.vibrationCriterion ?? DEFAULT_VIBRATION_CRITERION,
     gammaM,
     kdef,
     spans,
