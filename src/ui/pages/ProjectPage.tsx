@@ -21,7 +21,7 @@ import { formatNumber } from '../../core/units';
 import { LoadFactors } from '../components/LoadFactors';
 import { ProjectList } from '../components/ProjectList';
 import { ProposalBar, ProposalCell } from '../components/Proposals';
-import { currentProposal, type Proposals } from '../proposals';
+import { currentProposal, groupsLabel, type Proposals } from '../proposals';
 import type { ProjectsApi } from '../useProject';
 import { utilClass, vibrationCriterionLabel } from '../labels';
 
@@ -423,7 +423,7 @@ export function ProjectPage({ api, onOpenBeam }: Props) {
                 </th>
                 {header('name', 'Navn')}
                 {header('max', 'maks η')}
-                {showProposals && <th className="left">Forslag</th>}
+                {showProposals && <th className="left">Forslag ({groupsLabel(proposals)})</th>}
                 {header('material', 'Material')}
                 {header('section', 'b×h')}
                 {header('L', 'L (m)')}

@@ -23,9 +23,21 @@ type Hit = {
   minBearingLength?: number | null;
 };
 
+/** Grupper av kontroller som kan tas med i et forslag. */
+export type CheckGroup = 'uls' | 'deflection' | 'vibration' | 'bearing';
+export const CHECK_GROUPS: Record<CheckGroup, { label: string; checks: string[] }> = {
+  uls: { label: 'Brudd', checks: ['bending', 'shear', 'ltb'] },
+  deflection: { label: 'Nedbøyning', checks: ['deflection'] },
+  vibration: { label: 'Svingninger', checks: ['vibration'] },
+  bearing: { label: 'Opplegg', checks: ['bearing'] },
+};
+export const ALL_GROUPS = Object.keys(CHECK_GROUPS) as CheckGroup[];
+
 /** Kontrollene som teller i forslaget. */
-const counted = <T extends { id: string }>(checks: T[], ignoreBearing: boolean): T[] =>
-  ignoreBearing ? checks.filter((c) => c.id !== 'bearing') : checks;
+const counted = <T extends { id: string }>(checks: T[], groups: CheckGroup[]): T[] => {
+  const ids = new Set(groups.flatMap((g) => CHECK_GROUPS[g].checks));
+  return checks.filter((c) => ids.has(c.id));
+};
 
 const withSection = (beam: Beam, s: StandardSection): Beam => ({
   ...beam,
@@ -36,17 +48,18 @@ function firstThatWorks(
   beam: Beam,
   candidates: StandardSection[],
   settings: ProjectSettings,
-  ignoreBearing = false,
+  groups: CheckGroup[] = ALL_GROUPS,
 ): Hit | undefined {
+  const withBearing = groups.includes('bearing');
   for (const s of candidates) {
     try {
       const a = analyzeBeam(withSection(beam, s), settings);
-      const worst = counted(a.checks, ignoreBearing).reduce((x, y) =>
+      const worst = counted(a.checks, groups).reduce((x, y) =>
         y.utilization > x.utilization ? y : x,
       );
       if (worst.utilization > 1) continue;
       const hit: Hit = { section: s, maxEta: worst.utilization, governing: worst.title };
-      if (ignoreBearing) {
+      if (!withBearing) {
         const lengths = Object.values(a.checks.find((c) => c.id === 'bearing')?.values ?? {});
         hit.minBearingLength = lengths.some((l) => l === undefined)
           ? null
@@ -98,8 +111,8 @@ export function findMinimumWidth(
 export type ProposalOptions = {
   /** Ta med limtrehøyder utover standardlista (bare med låst bredde). */
   extendedHeights?: boolean;
-  /** Hold trykk ⊥ ved opplegg utenfor og oppgi nødvendig opplegglengde i stedet. */
-  ignoreBearing?: boolean;
+  /** Kontrollgruppene som skal holde (standard: alle). Uten 'bearing' oppgis nødvendig opplegglengde. */
+  groups?: CheckGroup[];
 };
 
 export type Proposal =
@@ -113,7 +126,7 @@ export type Proposal =
       custom: boolean;
       /** Samme mål som bjelken har nå. */
       unchanged: boolean;
-      /** Med ignoreBearing: største nødvendige opplegglengde (mm); null = over 1000 mm. */
+      /** Uten gruppen 'bearing': største nødvendige opplegglengde (mm); null = over 1000 mm. */
       minBearingLength?: number | null;
     }
   | { ok: false; reason: string };
@@ -146,7 +159,8 @@ export function proposeSection(
     if (candidates.length === 0)
       return { ok: false, reason: `Ingen standardbredder for høyde ${h} mm.` };
   }
-  const hit = firstThatWorks(beam, candidates, settings, opts.ignoreBearing);
+  const groups = opts.groups?.length ? opts.groups : ALL_GROUPS;
+  const hit = firstThatWorks(beam, candidates, settings, groups);
   if (!hit) {
     const largest = candidates.reduce((x, y) => (y.b * y.h > x.b * x.h ? y : x));
     const range =
@@ -156,10 +170,10 @@ export function proposeSection(
     let why = '';
     try {
       const a = analyzeBeam(withSection(beam, largest), settings);
-      const worst = counted(a.checks, !!opts.ignoreBearing).reduce((x, y) =>
+      const worst = counted(a.checks, groups).reduce((x, y) =>
         y.utilization > x.utilization ? y : x,
       );
-      const tip = worst.id === 'bearing' ? ' Øk opplegglengden, eller hold trykk ⊥ utenfor.' : '';
+      const tip = worst.id === 'bearing' ? ' Øk opplegglengden, eller kjør uten opplegg.' : '';
       why = ` ${worst.title} styrer (η = ${worst.utilization.toFixed(2).replace('.', ',')} ved ${largest.b}×${largest.h}).${tip}`;
     } catch {
       // ingen forklaring

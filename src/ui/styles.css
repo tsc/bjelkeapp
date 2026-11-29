@@ -715,3 +715,33 @@ td.proposal .dim {
   margin-top: 4px;
   font-size: 0.8rem;
 }
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0 6px;
+}
+.groups .field-label {
+  width: 100%;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.chip:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--warn-bg);
+}
+.chip input {
+  min-height: auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}

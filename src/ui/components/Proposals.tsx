@@ -1,6 +1,14 @@
 import { useRef, useState } from 'react';
 import type { Beam, Project } from '../../core/model';
-import { applyProposal, proposeSection, type Lock, type Proposal } from '../../core/optimize';
+import {
+  ALL_GROUPS,
+  applyProposal,
+  CHECK_GROUPS,
+  proposeSection,
+  type CheckGroup,
+  type Lock,
+  type Proposal,
+} from '../../core/optimize';
 import { membersLabel } from '../../core/sections';
 import { formatNumber } from '../../core/units';
 import { utilClass } from '../labels';
@@ -18,7 +26,7 @@ type BarProps = {
 export function ProposalBar({ project, selectedIds, proposals, setProposals, onApply }: BarProps) {
   const [lock, setLock] = useState<Lock>('width');
   const [extended, setExtended] = useState(false);
-  const [ignoreBearing, setIgnoreBearing] = useState(false);
+  const [groups, setGroups] = useState<CheckGroup[]>(ALL_GROUPS);
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const run = useRef(0);
 
@@ -34,7 +42,8 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
       const b = beams[i];
       next.set(b.id, {
         beam: b,
-        p: proposeSection(b, project.settings, lock, { extendedHeights: extended, ignoreBearing }),
+        p: proposeSection(b, project.settings, lock, { extendedHeights: extended, groups }),
+        groups,
       });
       setProgress({ done: i + 1, total: beams.length });
     }
@@ -65,25 +74,45 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
             Ta med høyder utenfor standardlista
           </label>
         )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={ignoreBearing}
-            onChange={(e) => setIgnoreBearing(e.target.checked)}
-          />
-          Hold trykk ⊥ ved opplegg utenfor (vis nødvendig opplegglengde)
-        </label>
       </div>
+      <div className="groups" role="group" aria-label="Kontroller som skal holde">
+        <span className="field-label">Kontroller som skal holde:</span>
+        {ALL_GROUPS.map((g) => (
+          <label key={g} className="chip">
+            <input
+              type="checkbox"
+              checked={groups.includes(g)}
+              onChange={(e) =>
+                setGroups(
+                  e.target.checked
+                    ? ALL_GROUPS.filter((x) => x === g || groups.includes(x))
+                    : groups.filter((x) => x !== g),
+                )
+              }
+            />
+            {CHECK_GROUPS[g].label}
+          </label>
+        ))}
+      </div>
+      {!groups.includes('bearing') && groups.length > 0 && (
+        <p className="hint">
+          Opplegg er ikke med: forslaget viser nødvendig opplegglengde i stedet.
+        </p>
+      )}
       <div className="row">
         <button
           type="button"
-          disabled={!!progress}
+          disabled={!!progress || groups.length === 0}
           onClick={() => start(project.beams.map((b) => b.id))}
         >
           Foreslå for alle ({project.beams.length})
         </button>
         {selectedIds.length > 0 && (
-          <button type="button" disabled={!!progress} onClick={() => start(selectedIds)}>
+          <button
+            type="button"
+            disabled={!!progress || groups.length === 0}
+            onClick={() => start(selectedIds)}
+          >
             Foreslå for valgte ({selectedIds.length})
           </button>
         )}
@@ -123,7 +152,8 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
         </p>
       )}
       <p className="hint">
-        Minste mål der alle kontroller har η ≤ 1. Ingenting endres før du trykker «Bruk».
+        Minste mål der de valgte kontrollene har η ≤ 1. Kjør f.eks. bare brudd først, og så
+        nedbøyning, svingninger og opplegg. Ingenting endres før du trykker «Bruk».
       </p>
     </div>
   );
