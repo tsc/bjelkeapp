@@ -1,0 +1,177 @@
+import { useRef, useState } from 'react';
+import type { Beam, Project } from '../../core/model';
+import { applyProposal, proposeSection, type Lock, type Proposal } from '../../core/optimize';
+import { membersLabel } from '../../core/sections';
+import { formatNumber } from '../../core/units';
+import { utilClass } from '../labels';
+import { currentProposal, type Proposals } from '../proposals';
+
+type BarProps = {
+  project: Project;
+  selectedIds: string[];
+  proposals: Proposals;
+  setProposals: (p: Proposals) => void;
+  onApply: (beams: Beam[]) => void;
+};
+
+/** Verktøylinje: foreslå minste mål for alle eller valgte bjelker, og bruk forslagene. */
+export function ProposalBar({ project, selectedIds, proposals, setProposals, onApply }: BarProps) {
+  const [lock, setLock] = useState<Lock>('width');
+  const [extended, setExtended] = useState(false);
+  const [ignoreBearing, setIgnoreBearing] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number }>();
+  const run = useRef(0);
+
+  const start = async (ids: string[]) => {
+    const id = ++run.current;
+    const beams = project.beams.filter((b) => ids.includes(b.id));
+    const next: Proposals = new Map(proposals);
+    setProgress({ done: 0, total: beams.length });
+    for (let i = 0; i < beams.length; i++) {
+      // La nettleseren tegne mellom hver bjelke, så siden ikke fryser.
+      await new Promise((r) => setTimeout(r, 0));
+      if (run.current !== id) return;
+      const b = beams[i];
+      next.set(b.id, {
+        beam: b,
+        p: proposeSection(b, project.settings, lock, { extendedHeights: extended, ignoreBearing }),
+      });
+      setProgress({ done: i + 1, total: beams.length });
+    }
+    setProposals(next);
+    setProgress(undefined);
+  };
+
+  const applicable = project.beams.filter((b) => {
+    const p = currentProposal(proposals, b);
+    return p?.ok && !p.unchanged;
+  });
+
+  return (
+    <div className="proposal-bar">
+      <strong>Foreslå dimensjoner</strong>
+      <div className="row">
+        <select value={lock} onChange={(e) => setLock(e.target.value as Lock)} aria-label="Lås">
+          <option value="width">🔒 Bredde, finn minste høyde</option>
+          <option value="height">🔒 Høyde, finn minste bredde</option>
+        </select>
+        {lock === 'width' && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={extended}
+              onChange={(e) => setExtended(e.target.checked)}
+            />
+            Ta med høyder utenfor standardlista
+          </label>
+        )}
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={ignoreBearing}
+            onChange={(e) => setIgnoreBearing(e.target.checked)}
+          />
+          Hold trykk ⊥ ved opplegg utenfor (vis nødvendig opplegglengde)
+        </label>
+      </div>
+      <div className="row">
+        <button
+          type="button"
+          disabled={!!progress}
+          onClick={() => start(project.beams.map((b) => b.id))}
+        >
+          Foreslå for alle ({project.beams.length})
+        </button>
+        {selectedIds.length > 0 && (
+          <button type="button" disabled={!!progress} onClick={() => start(selectedIds)}>
+            Foreslå for valgte ({selectedIds.length})
+          </button>
+        )}
+        {applicable.length > 0 && !progress && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              if (
+                !confirm(
+                  `Endre dimensjon på ${applicable.length} bjelke${applicable.length > 1 ? 'r' : ''}?`,
+                )
+              )
+                return;
+              onApply(applicable.map((b) => applyProposal(b, currentProposal(proposals, b)!)));
+            }}
+          >
+            Bruk alle forslag ({applicable.length})
+          </button>
+        )}
+        {proposals.size > 0 && !progress && (
+          <button type="button" className="link" onClick={() => setProposals(new Map())}>
+            Fjern forslag
+          </button>
+        )}
+      </div>
+      {progress && (
+        <p className="hint">
+          Beregner {progress.done} av {progress.total} …{' '}
+          <button
+            type="button"
+            className="link"
+            onClick={() => (run.current++, setProgress(undefined))}
+          >
+            Avbryt
+          </button>
+        </p>
+      )}
+      <p className="hint">
+        Minste mål der alle kontroller har η ≤ 1. Ingenting endres før du trykker «Bruk».
+      </p>
+    </div>
+  );
+}
+
+/** Celle i tabellen med forslaget for én bjelke. */
+export function ProposalCell({
+  beam,
+  p,
+  onApply,
+}: {
+  beam: Beam;
+  p?: Proposal;
+  onApply: (b: Beam) => void;
+}) {
+  if (!p) return <td className="muted">–</td>;
+  if (!p.ok)
+    return (
+      <td className="proposal none" title={p.reason}>
+        <span className="u-bad">Ingen</span>
+        <span className="muted small">{p.reason}</span>
+      </td>
+    );
+  const s = p.section;
+  const comp = s.members.length > 1 ? ` (${membersLabel(s.members)})` : '';
+  return (
+    <td className="proposal">
+      <span className="dim">
+        {s.b}×{s.h}
+        {comp}
+      </span>
+      <span className="small">
+        <span className={utilClass(p.maxEta)}>η {formatNumber(p.maxEta, 2)}</span> ·{' '}
+        {p.governing.toLowerCase()}
+        {p.custom ? ' · utenfor lista' : s.stock ? ' · lager' : ''}
+      </span>
+      {p.minBearingLength !== undefined && (
+        <span className="small">
+          Opplegg ≥ {p.minBearingLength === null ? '1000+' : p.minBearingLength} mm
+        </span>
+      )}
+      {p.unchanged ? (
+        <span className="muted small">= nå</span>
+      ) : (
+        <button type="button" className="small-btn" onClick={() => onApply(applyProposal(beam, p))}>
+          Bruk
+        </button>
+      )}
+    </td>
+  );
+}

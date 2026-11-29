@@ -111,6 +111,8 @@ export type CheckResult = {
   steps: CalcStep[];
   /** Ekstra informasjon, f.eks. foreslått minste opplegglengde. */
   notes?: string[];
+  /** Tallverdier andre deler av appen kan bruke, f.eks. nødvendig opplegglengde per opplegg. */
+  values?: Record<string, number | undefined>;
 };
 
 /** Kobling mellom bjelker (fase 3: Dunkerley og reaksjon som last). */
