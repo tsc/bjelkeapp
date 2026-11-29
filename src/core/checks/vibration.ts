@@ -2,7 +2,7 @@
 import type { BeamAnalysis } from '../beam';
 import type { CheckResult } from '../model';
 import { EC5, tex } from '../report';
-import { gMm } from '../units';
+import { formatNumber, gMm } from '../units';
 import type { LoadSet } from '../analysis/solver';
 
 /** Masse for frekvens: G + ψ2·Q (linjelaster), som N/mm. Punktlaster blir punktmasser. */
@@ -17,6 +17,20 @@ export function frequencyMass(a: BeamAnalysis): LoadSet {
     for (const p of s.points) points.push({ ...p, P: p.P * f });
   }
   return { lines, points };
+}
+
+/** Første egenfrekvens (FE) for bjelken alene med masse G + ψ2·Q. NaN uten masse. */
+export function beamFrequency(a: BeamAnalysis): number {
+  const mass = frequencyMass(a);
+  const qTot = mass.lines.reduce((s, l) => s + l.q * (l.x2 - l.x1), 0);
+  if (!(qTot > 0) && !mass.points.length) return NaN;
+  return a.solver.firstFrequency(mass, gMm).f;
+}
+
+/** Dunkerley: 1/f² = Σ 1/fᵢ². */
+export function dunkerley(f: number, others: number[]): number {
+  const s = [f, ...others].reduce((acc, x) => acc + 1 / (x * x), 0);
+  return s > 0 ? 1 / Math.sqrt(s) : NaN;
 }
 
 export function vibrationCheck(a: BeamAnalysis): CheckResult {
@@ -35,8 +49,12 @@ export function vibrationCheck(a: BeamAnalysis): CheckResult {
   const total = a.solver.length;
   const qTot = mass.lines.reduce((s, l) => s + l.q * (l.x2 - l.x1), 0) / total;
   const m = qTot / gMm; // t/mm
-  let f1 = NaN;
-  if (qTot > 0 || mass.points.length) f1 = a.solver.firstFrequency(mass, gMm).f;
+  const f1 = beamFrequency(a);
+  const carriers = (a.beam.linked?.carriers ?? []).filter((c) => Number.isFinite(c.f1) && c.f1 > 0);
+  const fSys = dunkerley(
+    f1,
+    carriers.map((c) => c.f1),
+  );
   const Lmax = Math.max(...a.spans);
   const fAnalytic = m > 0 ? (Math.PI / (2 * Lmax ** 2)) * Math.sqrt(EI / m) : NaN;
 
@@ -53,7 +71,8 @@ export function vibrationCheck(a: BeamAnalysis): CheckResult {
     }
   });
   const wPerkN = (w1 / v.pointLoad) * 1000;
-  const etaF = Number.isFinite(f1) ? v.f1Min / f1 : 0;
+  const fUsed = carriers.length ? fSys : f1;
+  const etaF = Number.isFinite(fUsed) ? v.f1Min / fUsed : 0;
   const etaW = wPerkN / v.wMaxPerkN;
   const useW = a.vibrationCriterion === 'f1+w';
   const eta = useW ? Math.max(etaF, etaW) : etaF;
@@ -94,12 +113,28 @@ export function vibrationCheck(a: BeamAnalysis): CheckResult {
         unit: 'Hz',
         note: 'Uten skjærdeformasjon. For 2 spenn er dette bare en referanse.',
       },
+      ...(carriers.length
+        ? [
+            {
+              id: 'vib-f1-dunkerley',
+              title: 'Egenfrekvens med bærebjelker (Dunkerley)',
+              clause: 'Dunkerley, bjelke på bjelke',
+              formula: `\\frac{1}{f_{1,sys}^2} = \\frac{1}{f_1^2} + \\sum \\frac{1}{f_{1,bærer}^2}`,
+              substituted: `f_{1,sys} = \\left(\\frac{1}{${tex(f1)}^2} + ${carriers
+                .map((c) => `\\frac{1}{${tex(c.f1)}^2}`)
+                .join(' + ')}\\right)^{-1/2} = ${tex(fSys)}\\ \\text{Hz}`,
+              value: fSys,
+              unit: 'Hz',
+              note: `Bærebjelker: ${carriers.map((c) => `${c.name} (${formatNumber(c.f1, 1)} Hz)`).join(', ')}. Summen over alle bærebjelker er konservativ.`,
+            },
+          ]
+        : []),
       {
         id: 'vib-f1-eta',
         title: 'Krav til egenfrekvens',
         clause: `${EC5} 7.3.3(1) + NA`,
-        formula: `\\eta = \\frac{${tex(v.f1Min)}\\ \\text{Hz}}{f_1} \\leq 1`,
-        substituted: `\\eta = \\frac{${tex(v.f1Min)}}{${tex(f1)}} = ${tex(etaF)}`,
+        formula: `\\eta = \\frac{${tex(v.f1Min)}\\ \\text{Hz}}{${carriers.length ? 'f_{1,sys}' : 'f_1'}} \\leq 1`,
+        substituted: `\\eta = \\frac{${tex(v.f1Min)}}{${tex(fUsed)}} = ${tex(etaF)}`,
         value: etaF,
         unit: '',
         utilization: etaF,

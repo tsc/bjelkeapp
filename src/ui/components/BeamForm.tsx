@@ -20,13 +20,15 @@ type Props = {
   beam: Beam;
   onChange: (b: Beam) => void;
   settings: ProjectSettings;
+  /** Bjelken slik den beregnes, med laster fra koblinger (for forslag). */
+  effective?: Beam;
 };
 
 const categories = Object.keys(categoryLabel) as LoadCategory[];
 const newId = () => Math.random().toString(36).slice(2, 9);
 const mm = { toDisplay: m.fromMm, fromDisplay: m.toMm };
 
-export function BeamForm({ beam, onChange, settings }: Props) {
+export function BeamForm({ beam, onChange, settings, effective }: Props) {
   const set = (patch: Partial<Beam>) => onChange({ ...beam, ...patch });
   const nSupports = beam.system.kind === 'simple' ? 2 : 3;
   const supports = Array.from(
@@ -65,7 +67,12 @@ export function BeamForm({ beam, onChange, settings }: Props) {
             </optgroup>
           </select>
         </label>
-        <SectionPicker beam={beam} onChange={onChange} projectSettings={settings} />
+        <SectionPicker
+          beam={beam}
+          effective={effective}
+          onChange={onChange}
+          projectSettings={settings}
+        />
       </section>
 
       <section className="card">

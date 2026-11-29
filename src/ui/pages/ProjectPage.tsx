@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { listMaterials, naData } from '../../core/materials';
 import {
   DEFAULT_VIBRATION_CRITERION,
@@ -9,14 +9,8 @@ import {
   type VibrationCriterion,
 } from '../../core/model';
 import type { VariableCategory } from '../../core/overrides';
-import {
-  applyBulk,
-  duplicateBeam,
-  newBeam,
-  serializeProject,
-  summarizeBeam,
-  type BeamSummary,
-} from '../../core/project';
+import { applyBulk, duplicateBeam, newBeam, serializeProject } from '../../core/project';
+import { pruneLinks, type ProjectAnalysis } from '../../core/links';
 import { formatNumber } from '../../core/units';
 import { LoadFactors } from '../components/LoadFactors';
 import { ProjectList } from '../components/ProjectList';
@@ -28,6 +22,7 @@ import { utilClass, vibrationCriterionLabel } from '../labels';
 
 type Props = {
   api: ProjectsApi;
+  analysis: ProjectAnalysis;
   onOpenBeam: (id: string) => void;
   /** Åpne rapporten for valgte bjelker (tom = alle). */
   onReport: (ids: string[]) => void;
@@ -78,27 +73,13 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Beregn bare bjelker som er endret: bjelker er uforanderlige objekter, så objektet er nøkkelen. */
-const summaryCache = new WeakMap<Beam, { key: string; s: BeamSummary }>();
-function cachedSummary(b: Beam, settings: ProjectSettings): BeamSummary {
-  const key = JSON.stringify(settings);
-  const hit = summaryCache.get(b);
-  if (hit && hit.key === key) return hit.s;
-  const s = summarizeBeam(b, settings);
-  summaryCache.set(b, { key, s });
-  return s;
-}
-
-export function ProjectPage({ api, onOpenBeam, onReport }: Props) {
+export function ProjectPage({ api, analysis, onOpenBeam, onReport }: Props) {
   const { project, setProject: onChange } = api;
   const { settings } = project;
   const setSettings = (s: Partial<ProjectSettings>) =>
     onChange({ ...project, settings: { ...settings, ...s } });
 
-  const summaries = useMemo(
-    () => new Map(project.beams.map((b) => [b.id, cachedSummary(b, settings)])),
-    [project.beams, settings],
-  );
+  const summaries = analysis.summaries;
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState('');
@@ -110,6 +91,12 @@ export function ProjectPage({ api, onOpenBeam, onReport }: Props) {
     onChange({ ...project, beams: project.beams.map((b) => byId.get(b.id) ?? b) });
   };
   const showProposals = proposals.size > 0;
+  const nameOf = new Map(project.beams.map((b) => [b.id, b.name]));
+  /** Bærebjelkene et opplegg ligger på, f.eks. «B02, B05». */
+  const carriedBy = (id: string) =>
+    [...new Set(project.links.filter((l) => l.carried === id).map((l) => nameOf.get(l.carrier)))]
+      .filter(Boolean)
+      .join(', ');
 
   const sortValue = (b: Beam): string | number => {
     const s = summaries.get(b.id)!;
@@ -305,6 +292,7 @@ export function ProjectPage({ api, onOpenBeam, onReport }: Props) {
 
         <ProposalBar
           project={project}
+          effective={analysis.effective}
           selectedIds={ids}
           proposals={proposals}
           setProposals={setProposals}
@@ -406,7 +394,12 @@ export function ProjectPage({ api, onOpenBeam, onReport }: Props) {
               className="danger"
               onClick={() => {
                 if (!confirm(`Slette ${ids.length} bjelke${ids.length > 1 ? 'r' : ''}?`)) return;
-                onChange({ ...project, beams: project.beams.filter((b) => !selected.has(b.id)) });
+                onChange(
+                  pruneLinks({
+                    ...project,
+                    beams: project.beams.filter((b) => !selected.has(b.id)),
+                  }),
+                );
                 setSelected(new Set());
               }}
             >
@@ -461,6 +454,9 @@ export function ProjectPage({ api, onOpenBeam, onReport }: Props) {
                       <button type="button" className="link-btn" onClick={() => onOpenBeam(b.id)}>
                         {b.name || '(uten navn)'}
                       </button>
+                      {carriedBy(b.id) && (
+                        <span className="muted link-note"> på {carriedBy(b.id)}</span>
+                      )}
                     </th>
                     {s.error ? <td className="u-bad">⚠</td> : <Eta v={s.maxEta} />}
                     {showProposals && (

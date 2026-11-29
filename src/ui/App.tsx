@@ -4,12 +4,14 @@ import { MaterialsPage } from './pages/MaterialsPage';
 import { ProjectPage } from './pages/ProjectPage';
 import { ReportPage } from './pages/ReportPage';
 import { useProjects } from './useProject';
+import { useProjectAnalysis } from './projectAnalysis';
 
 type Tab = 'project' | 'beam' | 'materials' | 'report';
 
 export function App() {
   const api = useProjects();
-  const { project, updateBeam } = api;
+  const { project, updateBeam, setProject } = api;
+  const analysis = useProjectAnalysis(project);
   const [tab, setTab] = useState<Tab>('project');
   const [beamId, setBeamId] = useState<string | undefined>(project.beams[0]?.id);
   const [reportIds, setReportIds] = useState<string[]>([]);
@@ -48,6 +50,7 @@ export function App() {
           <ProjectPage
             key={project.id}
             api={api}
+            analysis={analysis}
             onOpenBeam={openBeam}
             onReport={(ids) => {
               setReportIds(ids);
@@ -60,16 +63,25 @@ export function App() {
           (beam ? (
             <BeamPage
               beam={beam}
-              beams={project.beams}
-              settings={project.settings}
+              project={project}
+              analysis={analysis}
               onChange={updateBeam}
-              onSelect={setBeamId}
+              onProjectChange={setProject}
+              onSelect={(id) => {
+                setBeamId(id);
+                window.scrollTo({ top: 0 });
+              }}
             />
           ) : (
             <p className="hint">Prosjektet har ingen bjelker. Legg til en under Prosjekt.</p>
           ))}
         {tab === 'report' && (
-          <ReportPage project={project} selectedIds={reportIds} onBack={() => setTab('project')} />
+          <ReportPage
+            project={project}
+            analysis={analysis}
+            selectedIds={reportIds}
+            onBack={() => setTab('project')}
+          />
         )}
         {tab === 'materials' && <MaterialsPage />}
       </main>

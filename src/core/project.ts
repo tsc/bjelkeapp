@@ -112,7 +112,9 @@ export function summarizeBeam(
       }
     }
     const reactions = a.supportsX.map((_, i) => Math.max(...a.uls.map((u) => u.r.R[i])));
-    const vib = a.checks.find((c) => c.id === 'vibration')?.steps.find((s) => s.id === 'vib-f1-fe');
+    const steps = a.checks.find((c) => c.id === 'vibration')?.steps ?? [];
+    const vib =
+      steps.find((s) => s.id === 'vib-f1-dunkerley') ?? steps.find((s) => s.id === 'vib-f1-fe');
     return {
       id: beam.id,
       eta,
@@ -132,7 +134,7 @@ export function summarizeBeam(
   }
 }
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.0';
 
 export function serializeProject(project: Project): string {
   return JSON.stringify(

@@ -8,6 +8,8 @@ import { currentProposal, type Proposals } from '../proposals';
 
 type BarProps = {
   project: Project;
+  /** Bjelkene slik de beregnes, med laster fra koblinger. */
+  effective: Map<string, Beam>;
   selectedIds: string[];
   proposals: Proposals;
   setProposals: (p: Proposals) => void;
@@ -15,7 +17,14 @@ type BarProps = {
 };
 
 /** Verktøylinje: foreslå minste mål for alle eller valgte bjelker, og bruk forslagene. */
-export function ProposalBar({ project, selectedIds, proposals, setProposals, onApply }: BarProps) {
+export function ProposalBar({
+  project,
+  effective,
+  selectedIds,
+  proposals,
+  setProposals,
+  onApply,
+}: BarProps) {
   const [settings, setSettings] = useProposalSettings();
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const run = useRef(0);
@@ -32,7 +41,12 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
       const b = beams[i];
       next.set(b.id, {
         beam: b,
-        p: proposeSection(b, project.settings, settings.lock, toOptions(settings)),
+        p: proposeSection(
+          effective.get(b.id) ?? b,
+          project.settings,
+          settings.lock,
+          toOptions(settings),
+        ),
         groups: settings.groups,
       });
       setProgress({ done: i + 1, total: beams.length });

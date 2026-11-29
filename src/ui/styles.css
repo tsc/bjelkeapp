@@ -939,3 +939,31 @@ select {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Koblinger mellom bjelker */
+.links .link-row {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+  margin-top: 0.5rem;
+}
+.links .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+}
+.links h4 {
+  margin: 0.75rem 0 0.25rem;
+}
+ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+}
+ul.plain li {
+  margin: 0.15rem 0;
+}
+.link-note {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
