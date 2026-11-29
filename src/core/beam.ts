@@ -15,7 +15,7 @@ import { getMaterial, kdef as kdefLookup, kmod as kmodLookup, naData } from './m
 import type { Material, NAFile } from './materials/schema';
 import type { Beam, CheckResult, LoadCase, ProjectSettings, ServiceClass, Support } from './model';
 import { rectSection, type RectSection } from './sections';
-import { applyOverrides, listOverrides, psiSymbol } from './overrides';
+import { applyOverrides, listOverrides, mergeOverrides, psiSymbol } from './overrides';
 import { formatNumber } from './units';
 import { bendingCheck } from './checks/bending';
 import { shearCheck } from './checks/shear';
@@ -84,8 +84,9 @@ function combine(
 }
 
 export function analyzeBeam(beam: Beam, settings: ProjectSettings = defaultSettings): BeamAnalysis {
-  const na = applyOverrides(naData, beam.overrides);
-  const overridden = listOverrides(naData, beam.overrides);
+  const overrides = mergeOverrides(settings.overrides, beam.overrides);
+  const na = applyOverrides(naData, overrides);
+  const overridden = listOverrides(naData, overrides);
   const material = getMaterial(beam.material);
   const section = rectSection(beam.section.b, beam.section.h);
   const serviceClass = beam.serviceClass ?? settings.serviceClass;
@@ -109,7 +110,7 @@ export function analyzeBeam(beam: Beam, settings: ProjectSettings = defaultSetti
           `${o.category} ${psiSymbol[o.key]} = ${formatNumber(o.value)} (standard ${formatNumber(o.standard)})`,
       )
       .join(', ');
-    const reason = beam.overrides?.reason?.trim();
+    const reason = overrides?.reason?.trim();
     warnings.push(
       `Overstyrte ψ-faktorer: ${list}. ${reason ? `Begrunnelse: ${reason}` : 'Mangler begrunnelse.'}`,
     );

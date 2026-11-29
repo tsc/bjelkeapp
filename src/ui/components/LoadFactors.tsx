@@ -1,54 +1,71 @@
 import { useState } from 'react';
 import { naData } from '../../core/materials';
-import type { Beam, ConsequenceClass } from '../../core/model';
-import { psiSymbol, type PsiKey, type VariableCategory } from '../../core/overrides';
+import type { ConsequenceClass } from '../../core/model';
+import type { NAFile } from '../../core/materials/schema';
+import {
+  psiSymbol,
+  type NAOverrides,
+  type PsiKey,
+  type VariableCategory,
+} from '../../core/overrides';
 import { formatNumber } from '../../core/units';
 import { categoryLabel, durationText } from '../labels';
 import { NumberField } from './NumberField';
 
 type Props = {
-  beam: Beam;
-  onChange: (b: Beam) => void;
+  overrides?: NAOverrides;
+  onChange: (ov: NAOverrides | undefined) => void;
+  /** ψ-verdier som gjelder uten disse overstyringene (standard, eller prosjektets for en bjelke). */
+  base?: NAFile['psi'];
+  /** Kategorier som brukes (vises alltid). */
+  used: VariableCategory[];
   consequenceClass?: ConsequenceClass;
+  title?: string;
+  intro?: string;
 };
 
 const KEYS: PsiKey[] = ['psi0', 'psi1', 'psi2'];
 const ALL = Object.keys(naData.psi) as VariableCategory[];
 
 /** ψ-faktorer (NS-EN 1990 NA tabell NA.A1.1) med overstyring, og partialfaktorer til informasjon. */
-export function LoadFactors({ beam, onChange, consequenceClass = 'CC2' }: Props) {
-  const used = new Set(
-    beam.loads.map((l) => l.category).filter((c) => c !== 'G') as VariableCategory[],
-  );
+export function LoadFactors({
+  overrides,
+  onChange,
+  base = naData.psi,
+  used,
+  consequenceClass = 'CC2',
+  title = 'Lastfaktorer',
+  intro = 'ψ-faktorer etter NS-EN 1990 NA tabell NA.A1.1. Endre en verdi for å overstyre den.',
+}: Props) {
   const [showAll, setShowAll] = useState(false);
-  const cats = showAll ? ALL : ALL.filter((c) => used.has(c));
-  const ov = beam.overrides ?? {};
-  const value = (c: VariableCategory, k: PsiKey) => ov.psi?.[c]?.[k] ?? naData.psi[c][k];
+  const cats = showAll ? ALL : ALL.filter((c) => used.includes(c));
+  const ov = overrides ?? {};
+  const std = (c: VariableCategory, k: PsiKey) => base[c][k];
+  const value = (c: VariableCategory, k: PsiKey) => ov.psi?.[c]?.[k] ?? std(c, k);
   const isOverridden = (c: VariableCategory, k: PsiKey) => {
     const v = ov.psi?.[c]?.[k];
-    return v !== undefined && v !== naData.psi[c][k];
+    return v !== undefined && v !== std(c, k);
   };
   const anyOverride = ALL.some((c) => KEYS.some((k) => isOverridden(c, k)));
 
   const setPsi = (c: VariableCategory, k: PsiKey, v: number | undefined) => {
     const cat = { ...(ov.psi?.[c] ?? {}) };
-    if (v === undefined || v === naData.psi[c][k]) delete cat[k];
+    if (v === undefined || v === std(c, k)) delete cat[k];
     else cat[k] = v;
     const psi = { ...(ov.psi ?? {}), [c]: cat };
     if (Object.keys(cat).length === 0) delete psi[c];
-    onChange({ ...beam, overrides: { ...ov, psi } });
+    const next = { ...ov, psi };
+    onChange(Object.keys(psi).length || next.reason ? next : undefined);
   };
-  const resetAll = () => onChange({ ...beam, overrides: undefined });
+  const resetAll = () => onChange(undefined);
 
   const pf = naData.partialFactors;
   const KFI = naData.KFI[consequenceClass];
 
   return (
     <section className="card">
-      <h3>Lastfaktorer</h3>
-      <p className="hint">
-        ψ-faktorer etter NS-EN 1990 NA tabell NA.A1.1. Endre en verdi for å overstyre den.
-      </p>
+      <h3>{title}</h3>
+      <p className="hint">{intro}</p>
       {cats.length === 0 ? (
         <p className="hint">
           Ingen variable laster. Legg til et lasttilfelle eller vis alle kategorier.
@@ -80,17 +97,17 @@ export function LoadFactors({ beam, onChange, consequenceClass = 'CC2' }: Props)
                         className="cell"
                         value={value(c, k)}
                         optional
-                        placeholder={formatNumber(naData.psi[c][k])}
+                        placeholder={formatNumber(std(c, k))}
                         onChange={(v) => setPsi(c, k, v)}
                       />
                       {isOverridden(c, k) && (
                         <button
                           type="button"
                           className="reset"
-                          title="Tilbake til standard"
+                          title="Tilbake til verdien som gjelder uten overstyring"
                           onClick={() => setPsi(c, k, undefined)}
                         >
-                          ↺ {formatNumber(naData.psi[c][k])}
+                          ↺ {formatNumber(std(c, k))}
                         </button>
                       )}
                     </td>
@@ -113,9 +130,7 @@ export function LoadFactors({ beam, onChange, consequenceClass = 'CC2' }: Props)
               rows={2}
               value={ov.reason ?? ''}
               placeholder="Påkrevd, f.eks. krav fra byggherre"
-              onChange={(e) =>
-                onChange({ ...beam, overrides: { ...ov, reason: e.target.value || undefined } })
-              }
+              onChange={(e) => onChange({ ...ov, reason: e.target.value || undefined })}
             />
           </label>
           {!ov.reason?.trim() && <p className="warn">⚠ Overstyring krever begrunnelse.</p>}

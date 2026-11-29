@@ -12,6 +12,9 @@ Se [PLAN.md](PLAN.md) for plan og faser.
   svingninger, reaksjoner og bjelkedetalj med alle CalcSteps. Verifikasjonseksempler i
   `tests/verification`.
 
+- **Fase 2A** ✅ Prosjekt med mange bjelker: prosjekttabell (sortering, filter, farger),
+  massehandlinger, lagring og åpning av JSON, prosjektinnstillinger og ψ-faktorer.
+
 Alle tallverdier fra standarder er merket «TODO verifiser» til de er kontrollert.
 
 ## Kom i gang

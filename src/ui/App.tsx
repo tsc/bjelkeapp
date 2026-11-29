@@ -1,19 +1,34 @@
 import { useState } from 'react';
 import { BeamPage } from './pages/BeamPage';
 import { MaterialsPage } from './pages/MaterialsPage';
+import { ProjectPage } from './pages/ProjectPage';
+import { useProject } from './useProject';
 
-type Tab = 'beam' | 'materials';
+type Tab = 'project' | 'beam' | 'materials';
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('beam');
+  const { project, setProject, updateBeam } = useProject();
+  const [tab, setTab] = useState<Tab>('project');
+  const [beamId, setBeamId] = useState<string | undefined>(project.beams[0]?.id);
+  const beam = project.beams.find((b) => b.id === beamId) ?? project.beams[0];
+
+  const openBeam = (id: string) => {
+    setBeamId(id);
+    setTab('beam');
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <>
       <header className="top">
         <div>
           <h1>Bjelkeapp</h1>
-          <p>Trebjelker etter NS-EN 1995-1-1 + NA</p>
+          <p>{project.name} · NS-EN 1995-1-1 + NA</p>
         </div>
         <nav className="tabs">
+          <button className={tab === 'project' ? 'active' : ''} onClick={() => setTab('project')}>
+            Prosjekt
+          </button>
           <button className={tab === 'beam' ? 'active' : ''} onClick={() => setTab('beam')}>
             Bjelke
           </button>
@@ -25,7 +40,24 @@ export function App() {
           </button>
         </nav>
       </header>
-      <main>{tab === 'beam' ? <BeamPage /> : <MaterialsPage />}</main>
+      <main>
+        {tab === 'project' && (
+          <ProjectPage project={project} onChange={setProject} onOpenBeam={openBeam} />
+        )}
+        {tab === 'beam' &&
+          (beam ? (
+            <BeamPage
+              beam={beam}
+              beams={project.beams}
+              settings={project.settings}
+              onChange={updateBeam}
+              onSelect={setBeamId}
+            />
+          ) : (
+            <p className="hint">Prosjektet har ingen bjelker. Legg til en under Prosjekt.</p>
+          ))}
+        {tab === 'materials' && <MaterialsPage />}
+      </main>
     </>
   );
 }
