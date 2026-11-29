@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { BeamPage } from './pages/BeamPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { ProjectPage } from './pages/ProjectPage';
-import { useProject } from './useProject';
+import { useProjects } from './useProject';
 
 type Tab = 'project' | 'beam' | 'materials';
 
 export function App() {
-  const { project, setProject, updateBeam } = useProject();
+  const api = useProjects();
+  const { project, updateBeam } = api;
   const [tab, setTab] = useState<Tab>('project');
   const [beamId, setBeamId] = useState<string | undefined>(project.beams[0]?.id);
   const beam = project.beams.find((b) => b.id === beamId) ?? project.beams[0];
@@ -41,9 +42,7 @@ export function App() {
         </nav>
       </header>
       <main>
-        {tab === 'project' && (
-          <ProjectPage project={project} onChange={setProject} onOpenBeam={openBeam} />
-        )}
+        {tab === 'project' && <ProjectPage key={project.id} api={api} onOpenBeam={openBeam} />}
         {tab === 'beam' &&
           (beam ? (
             <BeamPage

@@ -1,43 +1,79 @@
 import { useState } from 'react';
 import type { Beam, Project } from '../core/model';
-import { createProject, parseProject, serializeProject } from '../core/project';
+import { createProject, newBeam } from '../core/project';
+import { ProjectStore, type KeyValue, type ProjectMeta } from '../core/store';
 import { exampleProject } from './example';
 
-const KEY = 'bjelkeapp:project:v1';
-const OLD_BEAM_KEY = 'bjelkeapp:beam:v1';
-
-/** Les lagret prosjekt. Gammel enkeltbjelke (fase 1) flyttes inn i et prosjekt. */
-function load(): Project {
+/** localStorage, eller minne hvis nettleseren ikke tillater lagring (privat modus o.l.). */
+function storage(): KeyValue {
   try {
-    const s = localStorage.getItem(KEY);
-    if (s) return parseProject(s);
-    const old = localStorage.getItem(OLD_BEAM_KEY);
-    if (old) {
-      const beam = JSON.parse(old) as Beam;
-      return { ...createProject('Mitt prosjekt'), beams: [beam] };
-    }
+    const k = '__bjelkeapp_test__';
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return localStorage;
   } catch {
-    // ugyldig lagring: start med eksempel
-  }
-  return exampleProject;
-}
-
-function save(p: Project) {
-  try {
-    localStorage.setItem(KEY, serializeProject(p));
-  } catch {
-    // privat modus o.l.: fortsett uten lagring
+    const m = new Map<string, string>();
+    return {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => void m.set(k, v),
+      removeItem: (k) => void m.delete(k),
+    };
   }
 }
 
-/** Prosjekt i minnet, lagret i nettleseren ved hver endring. */
-export function useProject() {
-  const [project, setState] = useState<Project>(load);
-  const setProject = (p: Project) => {
+const store = new ProjectStore(storage());
+
+/** Prosjektene i nettleseren og det som er åpent. Alle endringer lagres med en gang. */
+export function useProjects() {
+  const [project, setState] = useState<Project>(() => store.openCurrent(() => exampleProject));
+  const [list, setList] = useState<ProjectMeta[]>(() => store.list());
+
+  const refresh = () => setList(store.list());
+  const open = (p: Project) => {
+    store.currentId = p.id;
     setState(p);
-    save(p);
+    refresh();
   };
-  const updateBeam = (beam: Beam) =>
-    setProject({ ...project, beams: project.beams.map((b) => (b.id === beam.id ? beam : b)) });
-  return { project, setProject, updateBeam };
+
+  return {
+    project,
+    projects: list,
+    setProject(p: Project) {
+      store.save(p);
+      setState(p);
+      refresh();
+    },
+    updateBeam(beam: Beam) {
+      const p = { ...project, beams: project.beams.map((b) => (b.id === beam.id ? beam : b)) };
+      store.save(p);
+      setState(p);
+      refresh();
+    },
+    openProject(id: string) {
+      const p = store.load(id);
+      if (p) open(p);
+    },
+    newProject() {
+      const p = { ...createProject(), beams: [newBeam([])] };
+      open(store.add(p));
+    },
+    addProject(p: Project) {
+      open(store.add(p));
+    },
+    addExample() {
+      open(store.add({ ...structuredClone(exampleProject), id: createProject().id }));
+    },
+    duplicateProject(id: string) {
+      const c = store.duplicate(id);
+      if (c) open(c);
+    },
+    deleteProject(id: string) {
+      store.remove(id);
+      if (id === project.id)
+        open(store.openCurrent(() => ({ ...createProject(), beams: [newBeam([])] })));
+      else refresh();
+    },
+  };
 }
+
+export type ProjectsApi = ReturnType<typeof useProjects>;
