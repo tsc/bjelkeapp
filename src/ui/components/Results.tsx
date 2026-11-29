@@ -5,6 +5,7 @@ import { formatNumber } from '../../core/units';
 import { durationText, utilClass } from '../labels';
 import { loadDuration, patternLabel } from '../../core/loads';
 import { Diagram } from './Diagram';
+import { LoadDiagram } from './LoadDiagram';
 import { Tex } from './Tex';
 
 const typeLabel: Record<string, string> = {
@@ -25,6 +26,7 @@ export function Results({ a }: { a: BeamAnalysis }) {
     a.combos.forEach((c, i) => (g[c.combo.type] ??= []).push(i));
     return g;
   }, [a.combos]);
+  const [factored, setFactored] = useState(false);
   const maxEta = Math.max(...a.checks.map((c) => c.utilization));
 
   return (
@@ -81,6 +83,15 @@ export function Results({ a }: { a: BeamAnalysis }) {
           </select>
         </label>
         <ComboFactors a={a} c={combo} />
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={factored}
+            onChange={(e) => setFactored(e.target.checked)}
+          />
+          Vis lastene med faktorer for valgt kombinasjon
+        </label>
+        <LoadDiagram a={a} combo={factored ? combo : undefined} />
         <Diagram
           title="Moment M"
           unit="kNm"

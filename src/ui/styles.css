@@ -511,3 +511,54 @@ textarea {
 .combo-factors thead th:nth-child(3) {
   text-align: left;
 }
+.load-diagram svg {
+  overflow: visible;
+}
+.ld-band {
+  stroke: none;
+  opacity: 0.18;
+}
+.ld-perm .ld-band {
+  fill: var(--muted);
+}
+.ld-var .ld-band {
+  fill: var(--accent);
+}
+.ld-arrow {
+  stroke-width: 1.4;
+}
+.ld-arrow.strong {
+  stroke-width: 2.6;
+}
+.ld-perm .ld-arrow {
+  stroke: var(--muted);
+}
+.ld-var .ld-arrow {
+  stroke: var(--accent);
+}
+.ld-head-perm {
+  fill: var(--muted);
+}
+.ld-head-var {
+  fill: var(--accent);
+}
+.ld-label {
+  font-size: 15px;
+  fill: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.ld-name {
+  font-size: 13px;
+  fill: var(--muted);
+}
+.ld-beam {
+  fill: var(--accent);
+  opacity: 0.85;
+}
+.ld-support {
+  fill: var(--muted);
+}
+.ld-dim line {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
