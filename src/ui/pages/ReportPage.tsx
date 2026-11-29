@@ -4,6 +4,7 @@ import { durationLabel, loadDuration } from '../../core/loads';
 import { dimensionsData, materialsData, naData } from '../../core/materials';
 import type { Beam, Load, Project } from '../../core/model';
 import { listOverrides, psiSymbol } from '../../core/overrides';
+import type { ProjectAnalysis } from '../../core/links';
 import { APP_VERSION, summarizeBeam, type BeamSummary } from '../../core/project';
 import { membersLabel } from '../../core/sections';
 import { formatNumber } from '../../core/units';
@@ -15,6 +16,7 @@ import { DEFAULT_VIBRATION_CRITERION } from '../../core/model';
 
 type Props = {
   project: Project;
+  analysis: ProjectAnalysis;
   /** Bjelker som er valgt i prosjekttabellen (kan være tom). */
   selectedIds: string[];
   onBack: () => void;
@@ -25,7 +27,8 @@ const f = (v: number | undefined, d = 2) =>
 const m = (mm: number) => formatNumber(mm / 1000, 3);
 
 function loadText(l: Load): string {
-  if (l.kind === 'point') return `Punktlast ${f(l.P / 1000)} kN i x = ${m(l.x)} m`;
+  if (l.kind === 'point')
+    return `Punktlast ${f(l.P / 1000)} kN i x = ${m(l.x)} m${l.label ? ` fra ${l.label}` : ''}`;
   const span = l.span ? `, spenn ${l.span}` : '';
   if (l.kind === 'area')
     return `Flatelast ${f(l.p * 1000)} kN/m² × ${m(l.tributaryWidth)} m = ${f(l.p * l.tributaryWidth)} kN/m${span}`;
@@ -41,8 +44,33 @@ const lengthText = (b: Beam) =>
     ? `L = ${m(b.system.L)} m`
     : `L1 = ${m(b.system.L1)} m, L2 = ${m(b.system.L2)} m (kontinuerlig)`;
 
+/** Koblinger for bjelken som tekst: hva den ligger på, hva som ligger på den, og feil. */
+function linkLines(project: Project, analysis: ProjectAnalysis, b: Beam): string[] {
+  const name = (id: string) => project.beams.find((x) => x.id === id)?.name ?? '?';
+  const n = b.system.kind === 'simple' ? 2 : 3;
+  const sup = (i: number) =>
+    i === 0 ? 'Venstre opplegg' : i === n - 1 ? 'Høyre opplegg' : 'Midtopplegg';
+  const bad = new Set(analysis.issues.map((i) => i.link));
+  const out: string[] = [];
+  for (const l of project.links.filter((l) => l.carried === b.id && !bad.has(l))) {
+    const how = [l.useAsLoad && 'reaksjon som last', l.useForFrequency && 'Dunkerley']
+      .filter(Boolean)
+      .join(', ');
+    out.push(
+      `${sup(l.supportIndex)} ligger på ${name(l.carrier)} i x = ${m(l.x)} m${how ? ` (${how})` : ''}.`,
+    );
+  }
+  const on = project.links.filter((l) => l.carrier === b.id && !bad.has(l));
+  if (on.length)
+    out.push(`Bærer: ${on.map((l) => `${name(l.carried)} i x = ${m(l.x)} m`).join(', ')}.`);
+  for (const i of analysis.issues)
+    if (i.link.carried === b.id || i.link.carrier === b.id)
+      out.push(`⚠ ${name(i.link.carried)} på ${name(i.link.carrier)}: ${i.message}`);
+  return out;
+}
+
 /** Utskriftsvennlig rapport med samme beregninger og CalcSteps som appen. Lagres som PDF fra nettleseren. */
-export function ReportPage({ project, selectedIds, onBack }: Props) {
+export function ReportPage({ project, analysis, selectedIds, onBack }: Props) {
   const [scope, setScope] = useState<'all' | 'selected'>(selectedIds.length ? 'selected' : 'all');
   const [withSteps, setWithSteps] = useState(true);
   const summaries = useMemo(() => {
@@ -50,8 +78,11 @@ export function ReportPage({ project, selectedIds, onBack }: Props) {
       scope === 'selected'
         ? project.beams.filter((b) => selectedIds.includes(b.id))
         : project.beams;
-    return list.map((b) => ({ beam: b, s: summarizeBeam(b, project.settings) }));
-  }, [scope, project.beams, project.settings, selectedIds]);
+    return list.map((b) => ({
+      beam: b,
+      s: analysis.summaries.get(b.id) ?? summarizeBeam(b, project.settings),
+    }));
+  }, [scope, project.beams, project.settings, selectedIds, analysis]);
   const beams = summaries.map((x) => x.beam);
   const date = new Date().toLocaleDateString('nb-NO', {
     day: 'numeric',
@@ -204,13 +235,29 @@ export function ReportPage({ project, selectedIds, onBack }: Props) {
       </section>
 
       {summaries.map(({ beam, s }) => (
-        <BeamReport key={beam.id} beam={beam} s={s} withSteps={withSteps} />
+        <BeamReport
+          key={beam.id}
+          beam={beam}
+          s={s}
+          withSteps={withSteps}
+          links={linkLines(project, analysis, beam)}
+        />
       ))}
     </div>
   );
 }
 
-function BeamReport({ beam: b, s, withSteps }: { beam: Beam; s: BeamSummary; withSteps: boolean }) {
+function BeamReport({
+  beam: b,
+  s,
+  withSteps,
+  links,
+}: {
+  beam: Beam;
+  s: BeamSummary;
+  withSteps: boolean;
+  links: string[];
+}) {
   if (s.error || !s.analysis)
     return (
       <section className="report-beam">
@@ -257,6 +304,16 @@ function BeamReport({ beam: b, s, withSteps }: { beam: Beam; s: BeamSummary; wit
               {lengthText(b)} · opplegg {a.supports.map((x) => `${x.length} mm`).join(' / ')}
             </td>
           </tr>
+          {links.length > 0 && (
+            <tr>
+              <th>Koblinger</th>
+              <td>
+                {links.map((t, i) => (
+                  <div key={i}>{t}</div>
+                ))}
+              </td>
+            </tr>
+          )}
           <tr>
             <th>Kipping</th>
             <td>

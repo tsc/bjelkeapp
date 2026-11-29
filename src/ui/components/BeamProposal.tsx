@@ -8,18 +8,22 @@ import { ProposalSummary } from './ProposalSummary';
 /** Foreslå dimensjon for én bjelke, med samme valg og beregning som i bjelkelisten. */
 export function BeamProposal({
   beam,
+  effective = beam,
   settings,
   onApply,
 }: {
   beam: Beam;
+  /** Bjelken slik den beregnes (med laster fra koblinger). */
+  effective?: Beam;
   settings: ProjectSettings;
   onApply: (b: Beam) => void;
 }) {
   const [opts, setOpts] = useProposalSettings();
-  const [result, setResult] = useState<{ beam: Beam; p: Proposal }>();
+  const [result, setResult] = useState<{ beam: Beam; effective: Beam; p: Proposal }>();
   const [busy, setBusy] = useState(false);
   // Forslaget gjelder bare bjelken slik den var da det ble beregnet.
-  const current = result && result.beam === beam ? result.p : undefined;
+  const current =
+    result && result.beam === beam && result.effective === effective ? result.p : undefined;
 
   return (
     <div className="optimize">
@@ -33,7 +37,11 @@ export function BeamProposal({
             setBusy(true);
             // La knappen tegnes som opptatt før beregningen.
             setTimeout(() => {
-              setResult({ beam, p: proposeSection(beam, settings, opts.lock, toOptions(opts)) });
+              setResult({
+                beam,
+                effective,
+                p: proposeSection(effective, settings, opts.lock, toOptions(opts)),
+              });
               setBusy(false);
             }, 0);
           }}

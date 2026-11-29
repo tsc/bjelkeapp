@@ -30,7 +30,7 @@ export type BeamSystem = SimpleSpan | TwoSpanContinuous;
 /** Linjelast i N/mm. Med `span` regnes x1/x2 fra starten av spennet. */
 export type LineLoad = { kind: 'line'; q: number; x1?: number; x2?: number; span?: 1 | 2 };
 /** Punktlast i N ved x (mm fra venstre opplegg). */
-export type PointLoad = { kind: 'point'; P: number; x: number };
+export type PointLoad = { kind: 'point'; P: number; x: number; label?: string };
 /** Flatelast i N/mm² over lastbredde i mm. Blir linjelast p·b. */
 export type AreaLoad = { kind: 'area'; p: number; tributaryWidth: number; span?: 1 | 2 };
 export type Load = LineLoad | PointLoad | AreaLoad;
@@ -42,6 +42,8 @@ export type LoadCase = {
   /** Lastvarighet. Standard fra kategori (na-norway.json) hvis ikke satt. */
   duration?: LoadDuration;
   loads: Load[];
+  /** Laget fra koblinger (reaksjoner fra bjelker som ligger på). Kan ikke redigeres. */
+  linked?: boolean;
 };
 
 /** Opplegg. Posisjon følger av statisk system. Lengder i mm. */
@@ -85,6 +87,19 @@ export type Beam = {
   vibrationCriterion?: VibrationCriterion;
   /** Se bort fra laster nær opplegg ved skjærkontroll (6.1.7(3)). Standard av. */
   reduceShearNearSupport?: boolean;
+  /**
+   * Beregnet fra prosjektets koblinger (BeamLink) før analysen. Lagres aldri.
+   * Se core/links.ts.
+   */
+  linked?: LinkedInput;
+};
+
+/** Laster og frekvenser fra koblede bjelker. */
+export type LinkedInput = {
+  /** Reaksjoner fra bjelker som ligger på denne, som punktlaster (karakteristisk, per lasttilfelle). */
+  loads: LoadCase[];
+  /** Egenfrekvens for bærebjelker denne ligger på (Dunkerley). */
+  carriers: { name: string; f1: number }[];
 };
 
 export type CalcStep = {
@@ -115,13 +130,18 @@ export type CheckResult = {
   values?: Record<string, number | undefined>;
 };
 
-/** Kobling mellom bjelker (fase 3: Dunkerley og reaksjon som last). */
+/**
+ * Kobling mellom bjelker: opplegg `supportIndex` på bjelken `carried` ligger på bjelken `carrier`
+ * i avstand `x` (mm) fra bærebjelkens venstre opplegg.
+ */
 export type BeamLink = {
   carried: string;
   carrier: string;
   supportIndex: number;
   x: number;
+  /** Dunkerley: 1/f² = 1/f_bjelke² + Σ 1/f_bærer². */
   useForFrequency: boolean;
+  /** Reaksjonen blir punktlast på bærebjelken. */
   useAsLoad: boolean;
 };
 

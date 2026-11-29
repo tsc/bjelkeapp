@@ -78,5 +78,14 @@ export const exampleProject: Project = {
   name: 'Eksempelprosjekt',
   settings: { serviceClass: 1, consequenceClass: 'CC2' },
   beams: [exampleBeam, floorBeam, twoSpan],
-  links: [],
+  links: [
+    {
+      carried: 'b2',
+      carrier: 'b3',
+      supportIndex: 1,
+      x: 2500,
+      useAsLoad: true,
+      useForFrequency: true,
+    },
+  ],
 };

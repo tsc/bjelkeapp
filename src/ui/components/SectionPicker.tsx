@@ -16,6 +16,7 @@ type Props = {
   beam: Beam;
   onChange: (b: Beam) => void;
   projectSettings: ProjectSettings;
+  effective?: Beam;
 };
 
 const sectionOf = (s: StandardSection): Beam['section'] => ({
@@ -25,7 +26,7 @@ const sectionOf = (s: StandardSection): Beam['section'] => ({
 });
 
 /** Velg bjelkemål: standardmål (bredde og høyde fra lister) eller egendefinert, og finn minste mål som går. */
-export function SectionPicker({ beam, onChange, projectSettings }: Props) {
+export function SectionPicker({ beam, onChange, projectSettings, effective }: Props) {
   const type = findMaterial(beam.material)?.type ?? 'glulam';
   const { b, h, members } = beam.section;
   const current = preferred(type, b, h, members);
@@ -143,7 +144,12 @@ export function SectionPicker({ beam, onChange, projectSettings }: Props) {
 
       <SectionInfo type={type} s={current} />
 
-      <BeamProposal beam={beam} settings={projectSettings} onApply={onChange} />
+      <BeamProposal
+        beam={beam}
+        effective={effective}
+        settings={projectSettings}
+        onApply={onChange}
+      />
     </div>
   );
 }

@@ -304,6 +304,23 @@ export function generateCombinations(input: CombinationInput): Combination[] {
 /** Alle lasttilfeller inkludert automatisk egenvekt. */
 export function allLoadCases(beam: Beam, selfWeightQ: number): LoadCase[] {
   const cases = [...beam.loads];
+  // Reaksjoner fra bjelker som ligger på: samme variable last (kategori, navn og varighet) som et
+  // eget lasttilfelle er samme påvirkning og slås sammen med det. Ellers eget tilfelle.
+  for (const lc of beam.linked?.loads ?? []) {
+    const name = (lc.name ?? '').trim().toLowerCase();
+    const i =
+      lc.category === 'G'
+        ? -1
+        : cases.findIndex(
+            (c) =>
+              !c.linked &&
+              c.category === lc.category &&
+              (c.name ?? '').trim().toLowerCase() === name &&
+              (c.duration ?? lc.duration) === lc.duration,
+          );
+    if (i >= 0) cases[i] = { ...cases[i], loads: [...cases[i].loads, ...lc.loads] };
+    else cases.push(lc);
+  }
   if (beam.selfWeight !== false && selfWeightQ > 0) {
     cases.unshift({
       id: SELF_WEIGHT_ID,
