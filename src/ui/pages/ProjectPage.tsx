@@ -21,6 +21,7 @@ import { formatNumber } from '../../core/units';
 import { LoadFactors } from '../components/LoadFactors';
 import { ProjectList } from '../components/ProjectList';
 import { ProposalBar, ProposalCell } from '../components/Proposals';
+import { ImportBeams } from '../components/ImportBeams';
 import { currentProposal, groupsLabel, type Proposals } from '../proposals';
 import type { ProjectsApi } from '../useProject';
 import { utilClass, vibrationCriterionLabel } from '../labels';
@@ -28,6 +29,8 @@ import { utilClass, vibrationCriterionLabel } from '../labels';
 type Props = {
   api: ProjectsApi;
   onOpenBeam: (id: string) => void;
+  /** Åpne rapporten for valgte bjelker (tom = alle). */
+  onReport: (ids: string[]) => void;
 };
 
 type SortKey =
@@ -86,7 +89,7 @@ function cachedSummary(b: Beam, settings: ProjectSettings): BeamSummary {
   return s;
 }
 
-export function ProjectPage({ api, onOpenBeam }: Props) {
+export function ProjectPage({ api, onOpenBeam, onReport }: Props) {
   const { project, setProject: onChange } = api;
   const { settings } = project;
   const setSettings = (s: Partial<ProjectSettings>) =>
@@ -290,7 +293,15 @@ export function ProjectPage({ api, onOpenBeam }: Props) {
           >
             + Ny bjelke
           </button>
+          <button type="button" onClick={() => onReport(ids)}>
+            Rapport (PDF){ids.length ? ` – ${ids.length} valgt` : ''}
+          </button>
         </div>
+
+        <ImportBeams
+          taken={project.beams.map((b) => b.name)}
+          onAdd={(beams) => onChange({ ...project, beams: [...project.beams, ...beams] })}
+        />
 
         <ProposalBar
           project={project}

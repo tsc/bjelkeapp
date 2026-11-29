@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { BeamPage } from './pages/BeamPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { ProjectPage } from './pages/ProjectPage';
+import { ReportPage } from './pages/ReportPage';
 import { useProjects } from './useProject';
 
-type Tab = 'project' | 'beam' | 'materials';
+type Tab = 'project' | 'beam' | 'materials' | 'report';
 
 export function App() {
   const api = useProjects();
   const { project, updateBeam } = api;
   const [tab, setTab] = useState<Tab>('project');
   const [beamId, setBeamId] = useState<string | undefined>(project.beams[0]?.id);
+  const [reportIds, setReportIds] = useState<string[]>([]);
   const beam = project.beams.find((b) => b.id === beamId) ?? project.beams[0];
 
   const openBeam = (id: string) => {
@@ -42,7 +44,18 @@ export function App() {
         </nav>
       </header>
       <main>
-        {tab === 'project' && <ProjectPage key={project.id} api={api} onOpenBeam={openBeam} />}
+        {tab === 'project' && (
+          <ProjectPage
+            key={project.id}
+            api={api}
+            onOpenBeam={openBeam}
+            onReport={(ids) => {
+              setReportIds(ids);
+              setTab('report');
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
         {tab === 'beam' &&
           (beam ? (
             <BeamPage
@@ -55,6 +68,9 @@ export function App() {
           ) : (
             <p className="hint">Prosjektet har ingen bjelker. Legg til en under Prosjekt.</p>
           ))}
+        {tab === 'report' && (
+          <ReportPage project={project} selectedIds={reportIds} onBack={() => setTab('project')} />
+        )}
         {tab === 'materials' && <MaterialsPage />}
       </main>
     </>

@@ -15,6 +15,9 @@ Se [PLAN.md](PLAN.md) for plan og faser.
 - **Fase 2A** ✅ Prosjekt med mange bjelker: prosjekttabell (sortering, filter, farger),
   massehandlinger, lagring og åpning av JSON, prosjektinnstillinger og ψ-faktorer.
 
+- **Fase 2B** ✅ Import av bjelker fra Excel (.xlsx) og CSV med mal, og rapport (PDF via
+  nettleserens utskrift) med sammendrag og alle beregningssteg.
+
 Alle tallverdier fra standarder er merket «TODO verifiser» til de er kontrollert.
 
 ## Kom i gang
