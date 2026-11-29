@@ -104,9 +104,8 @@ describe('NA-verdier', () => {
     expect(kdef('solid', 2)).toBe(0.8);
   });
 
-  it('6.10b gir 1.2G (ξ·γG)', () => {
-    const { xi, gammaG } = naData.partialFactors.eq610b;
-    expect(xi * gammaG).toBeCloseTo(1.2, 2);
+  it('6.10b gir 1,2G (ξ·γG)', () => {
+    expect(naData.partialFactors.eq610b.xiGammaG).toBe(1.2);
   });
 });
 
