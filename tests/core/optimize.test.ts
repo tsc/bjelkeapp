@@ -134,7 +134,7 @@ describe('foreslå dimensjoner', () => {
       'width',
       {
         extendedHeights: true,
-        ignoreBearing: true,
+        groups: ['uls', 'deflection', 'vibration'],
       },
     );
     expect(q.ok).toBe(true);
@@ -143,6 +143,23 @@ describe('foreslå dimensjoner', () => {
       expect(q.minBearingLength).toBeGreaterThan(60);
       expect(q.minBearingLength! % 5).toBe(0);
     }
+  });
+
+  it('bare brudd gir lavere høyde enn alle kontroller', () => {
+    const uls = proposeSection(beam, undefined, 'width', { groups: ['uls'] });
+    const all = proposeSection(beam, undefined, 'width');
+    expect(uls.ok && all.ok).toBe(true);
+    if (uls.ok && all.ok) {
+      expect(uls.section.h).toBeLessThanOrEqual(all.section.h);
+      expect(['Bøyning', 'Skjær', 'Kipping']).toContain(uls.governing);
+      expect(uls.minBearingLength).toBeDefined();
+      expect(all.minBearingLength).toBeUndefined();
+    }
+  });
+
+  it('bare nedbøyning styres av nedbøyning', () => {
+    const p = proposeSection(beam, undefined, 'width', { groups: ['deflection'] });
+    expect(p.ok && p.governing).toBe('Nedbøyning');
   });
 
   it('ingen standardbredde for høyde utenfor lista', () => {
