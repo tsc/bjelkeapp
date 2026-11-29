@@ -36,3 +36,4 @@ export function rectSection(b: number, h: number): RectSection {
 }
 
 export * from './catalog';
+export * from './standard';
