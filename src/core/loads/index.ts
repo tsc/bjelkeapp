@@ -93,6 +93,8 @@ export type Combination = {
   label: string;
   /** Faktor per lasttilfelle-id (bare ikke-null faktorer). */
   factors: Record<string, number>;
+  /** Leddene med formel for faktoren (γ, ψ, kdef). */
+  terms: CombinationTerm[];
   /** Mønster for variable laster (G alltid på hele bjelken). */
   pattern: Pattern;
   leading?: string;
@@ -148,6 +150,16 @@ function buildLabel(
   return `${prefix}: ${parts.join(' + ') || '0'}${pat ? ` [${pat}]` : ''}`;
 }
 
+/** Ett ledd i en kombinasjon: lasttilfelle, faktor og hvordan faktoren er satt sammen. */
+export type CombinationTerm = {
+  caseId: string;
+  factor: number;
+  /** Lesbar formel, f.eks. "γQ·ψ0 = 1,5·0,7". */
+  formula: string;
+};
+
+const n = (v: number) => num(v);
+
 /** Generer alle lastkombinasjoner (bruddgrense og bruksgrense). */
 export function generateCombinations(input: CombinationInput): Combination[] {
   const { loadCases, na, consequenceClass, kdef, twoSpan, kmodFor } = input;
@@ -155,25 +167,29 @@ export function generateCombinations(input: CombinationInput): Combination[] {
   const Q = loadCases.filter((c) => c.category !== 'G');
   const psi = (c: LoadCase) => na.psi[c.category as Exclude<typeof c.category, 'G'>];
   const KFI = na.KFI[consequenceClass];
+  const kfi = (sym: string, vals: string) =>
+    KFI === 1 ? `${sym} = ${vals}` : `KFI·${sym} = ${n(KFI)}·${vals}`;
   const { eq610a, eq610b, gammaGfav } = na.partialFactors;
   const patterns: Pattern[] = twoSpan && Q.length ? ['all', 'span1', 'span2'] : ['all'];
   const out: Combination[] = [];
   const seen = new Set<string>();
+  type T = [LoadCase, number, string];
 
   const add = (
     type: CombinationType,
     eq: string,
     prefix: string,
-    gFactor: number,
-    qFactors: [LoadCase, number][],
+    g: [number, string],
+    qTerms: T[],
     leading?: string,
   ) => {
+    const all: T[] = [...G.map((c): T => [c, g[0], g[1]]), ...qTerms].filter(([, f]) => f);
     const factors: Record<string, number> = {};
-    for (const c of G) if (gFactor) factors[c.id] = gFactor;
-    for (const [c, f] of qFactors) if (f) factors[c.id] = f;
+    for (const [c, f] of all) factors[c.id] = f;
+    const terms = all.map(([c, factor, formula]) => ({ caseId: c.id, factor, formula }));
     const durations = loadCases.filter((c) => factors[c.id]).map((c) => loadDuration(c, na));
     const duration = shortestDuration(durations);
-    const qPresent = qFactors.some(([, f]) => f);
+    const qPresent = qTerms.some(([, f]) => f);
     for (const pattern of qPresent ? patterns : (['all'] as Pattern[])) {
       const key = `${type}|${pattern}|${JSON.stringify(Object.entries(factors).sort())}`;
       if (seen.has(key)) continue;
@@ -184,6 +200,7 @@ export function generateCombinations(input: CombinationInput): Combination[] {
         eq,
         label: buildLabel(prefix, factors, loadCases, pattern),
         factors,
+        terms,
         pattern,
         leading,
         duration,
@@ -193,53 +210,83 @@ export function generateCombinations(input: CombinationInput): Combination[] {
   };
 
   // Bruddgrense: alle delmengder av variable laster, så kmod for kortest varighet blir riktig.
+  const g610a: [number, string] = [KFI * eq610a.gammaG, kfi('γG', n(eq610a.gammaG))];
+  const g610b: [number, string] = [KFI * eq610b.xiGammaG, kfi('ξ·γG', n(eq610b.xiGammaG))];
+  const gFav: [number, string] = [gammaGfav, `γG,inf = ${n(gammaGfav)}`];
   for (const S of subsets(Q)) {
     add(
       'ULS',
       '6.10a',
       'ULS-6.10a',
-      KFI * eq610a.gammaG,
-      S.map((c) => [c, KFI * eq610a.gammaQ * (eq610a.useCombinationFactor ? psi(c).psi0 : 1)]),
+      g610a,
+      S.map((c): T =>
+        eq610a.useCombinationFactor
+          ? [
+              c,
+              KFI * eq610a.gammaQ * psi(c).psi0,
+              kfi('γQ·ψ0', `${n(eq610a.gammaQ)}·${n(psi(c).psi0)}`),
+            ]
+          : [c, KFI * eq610a.gammaQ, kfi('γQ', n(eq610a.gammaQ))],
+      ),
     );
     for (const lead of S) {
-      const qf = S.map((c): [LoadCase, number] => [
-        c,
-        KFI * eq610b.gammaQ * (c === lead ? 1 : psi(c).psi0),
-      ]);
-      add('ULS', '6.10b', 'ULS-6.10b', KFI * eq610b.xiGammaG, qf, lead.id);
-      if (twoSpan) add('ULS', '6.10b', 'ULS-6.10b (G gunstig)', gammaGfav, qf, lead.id);
+      const qf = S.map((c): T =>
+        c === lead
+          ? [c, KFI * eq610b.gammaQ, kfi('γQ', n(eq610b.gammaQ))]
+          : [
+              c,
+              KFI * eq610b.gammaQ * psi(c).psi0,
+              kfi('γQ·ψ0', `${n(eq610b.gammaQ)}·${n(psi(c).psi0)}`),
+            ],
+      );
+      add('ULS', '6.10b', 'ULS-6.10b', g610b, qf, lead.id);
+      if (twoSpan) add('ULS', '6.10b', 'ULS-6.10b (G gunstig)', gFav, qf, lead.id);
     }
   }
 
   // Bruksgrense
+  const gOne: [number, string] = [1, '1'];
+  const gFin: [number, string] = [1 + kdef, `1 + kdef = 1 + ${n(kdef)}`];
   if (Q.length === 0) {
-    add('SLS-char', 'karakteristisk', 'SLS-kar', 1, []);
-    add('SLS-qp', 'tilnærmet permanent', 'SLS-perm', 1, []);
-    add('SLS-fin', 'w_fin', 'SLS-fin', 1 + kdef, []);
+    add('SLS-char', 'karakteristisk', 'SLS-kar', gOne, []);
+    add('SLS-qp', 'tilnærmet permanent', 'SLS-perm', gOne, []);
+    add('SLS-fin', 'w_fin', 'SLS-fin', gFin, []);
   }
   for (const lead of Q) {
     add(
       'SLS-char',
       'karakteristisk',
       'SLS-kar',
-      1,
-      Q.map((c) => [c, c === lead ? 1 : psi(c).psi0]),
+      gOne,
+      Q.map((c): T => (c === lead ? [c, 1, '1'] : [c, psi(c).psi0, `ψ0 = ${n(psi(c).psi0)}`])),
       lead.id,
     );
     add(
       'SLS-freq',
       'ofte forekommende',
       'SLS-ofte',
-      1,
-      Q.map((c) => [c, c === lead ? psi(c).psi1 : psi(c).psi2]),
+      gOne,
+      Q.map((c): T =>
+        c === lead
+          ? [c, psi(c).psi1, `ψ1 = ${n(psi(c).psi1)}`]
+          : [c, psi(c).psi2, `ψ2 = ${n(psi(c).psi2)}`],
+      ),
       lead.id,
     );
     add(
       'SLS-fin',
       'w_fin',
       'SLS-fin',
-      1 + kdef,
-      Q.map((c) => [c, c === lead ? 1 + psi(c).psi2 * kdef : psi(c).psi0 + psi(c).psi2 * kdef]),
+      gFin,
+      Q.map((c): T =>
+        c === lead
+          ? [c, 1 + psi(c).psi2 * kdef, `1 + ψ2·kdef = 1 + ${n(psi(c).psi2)}·${n(kdef)}`]
+          : [
+              c,
+              psi(c).psi0 + psi(c).psi2 * kdef,
+              `ψ0 + ψ2·kdef = ${n(psi(c).psi0)} + ${n(psi(c).psi2)}·${n(kdef)}`,
+            ],
+      ),
       lead.id,
     );
   }
@@ -248,8 +295,8 @@ export function generateCombinations(input: CombinationInput): Combination[] {
       'SLS-qp',
       'tilnærmet permanent',
       'SLS-perm',
-      1,
-      Q.map((c) => [c, psi(c).psi2]),
+      gOne,
+      Q.map((c): T => [c, psi(c).psi2, `ψ2 = ${n(psi(c).psi2)}`]),
     );
   return out;
 }

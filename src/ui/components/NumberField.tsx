@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
 type Props = {
-  label: string;
+  label?: string;
+  className?: string;
   /** Verdi i interne enheter. */
   value: number | undefined;
   onChange: (v: number | undefined) => void;
@@ -30,6 +31,7 @@ export function NumberField({
   list,
   optional,
   placeholder,
+  className,
 }: Props) {
   const [text, setText] = useState(show(value, toDisplay));
   const [prev, setPrev] = useState(value);
@@ -43,8 +45,8 @@ export function NumberField({
     if (!same) setText(show(value, toDisplay));
   }
   return (
-    <label className="field">
-      <span className="field-label">{label}</span>
+    <label className={`field ${className ?? ''}`}>
+      {label && <span className="field-label">{label}</span>}
       <span className="field-input">
         <input
           inputMode="decimal"

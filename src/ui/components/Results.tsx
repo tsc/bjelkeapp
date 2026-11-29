@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import type { BeamAnalysis } from '../../core/beam';
 import type { CheckResult } from '../../core/model';
 import { formatNumber } from '../../core/units';
-import { utilClass } from '../labels';
+import { durationText, utilClass } from '../labels';
+import { loadDuration, patternLabel } from '../../core/loads';
 import { Diagram } from './Diagram';
+import { LoadDiagram } from './LoadDiagram';
 import { Tex } from './Tex';
 
 const typeLabel: Record<string, string> = {
@@ -24,6 +26,7 @@ export function Results({ a }: { a: BeamAnalysis }) {
     a.combos.forEach((c, i) => (g[c.combo.type] ??= []).push(i));
     return g;
   }, [a.combos]);
+  const [factored, setFactored] = useState(false);
   const maxEta = Math.max(...a.checks.map((c) => c.utilization));
 
   return (
@@ -79,6 +82,16 @@ export function Results({ a }: { a: BeamAnalysis }) {
             ))}
           </select>
         </label>
+        <ComboFactors a={a} c={combo} />
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={factored}
+            onChange={(e) => setFactored(e.target.checked)}
+          />
+          Vis lastene med faktorer for valgt kombinasjon
+        </label>
+        <LoadDiagram a={a} combo={factored ? combo : undefined} />
         <Diagram
           title="Moment M"
           unit="kNm"
@@ -253,6 +266,49 @@ function CheckDetails({ c }: { c: CheckResult }) {
           {n}
         </p>
       ))}
+    </details>
+  );
+}
+
+function ComboFactors({ a, c }: { a: BeamAnalysis; c: BeamAnalysis['combos'][number] }) {
+  const cases = new Map(a.loadCases.map((lc) => [lc.id, lc]));
+  const pattern = c.combo.pattern !== 'all' ? patternLabel[c.combo.pattern] : '';
+  return (
+    <details className="combo-factors" open>
+      <summary>Faktorer i kombinasjonen</summary>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Lasttilfelle</th>
+              <th>Faktor</th>
+              <th>Sammensatt av</th>
+              <th>Varighet</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.combo.terms.map((t) => {
+              const lc = cases.get(t.caseId);
+              return (
+                <tr key={t.caseId}>
+                  <th>
+                    {lc?.name ?? t.caseId} <span className="muted">{lc?.category}</span>
+                  </th>
+                  <td>{formatNumber(t.factor, 3)}</td>
+                  <td className="formula-text">{t.formula}</td>
+                  <td>{lc ? durationText[loadDuration(lc, a.na)] : ''}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="hint">
+        {c.combo.kmod !== undefined &&
+          `kmod = ${formatNumber(c.combo.kmod)} (kortest lastvarighet: ${durationText[c.combo.duration].toLowerCase()}, klimaklasse ${a.serviceClass}). `}
+        {pattern && `Variable laster: ${pattern.toLowerCase()}. `}
+        {c.combo.leading && `Dominerende: ${cases.get(c.combo.leading)?.name ?? c.combo.leading}.`}
+      </p>
     </details>
   );
 }
