@@ -1,0 +1,126 @@
+:root {
+  --bg: #f7f6f3;
+  --fg: #1d1c1a;
+  --muted: #6b6760;
+  --line: #dedad2;
+  --accent: #8a5a2b;
+  --warn-bg: #fff4d6;
+  --warn-fg: #6b4e00;
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1917;
+    --fg: #ecebe8;
+    --muted: #a19d95;
+    --line: #36332e;
+    --accent: #d9a066;
+    --warn-bg: #3a3020;
+    --warn-fg: #f0d58a;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+.top {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.top h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--accent);
+}
+.top p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+main {
+  padding: 16px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 12px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+button,
+input {
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+}
+button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+input {
+  flex: 1;
+  min-width: 160px;
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+th,
+td {
+  padding: 8px 10px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 600;
+}
+tbody th {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+}
+tbody tr:last-child > * {
+  border-bottom: none;
+}
+.note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}

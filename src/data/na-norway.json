@@ -1,0 +1,201 @@
+{
+  "version": "0.1.0",
+  "description": "Norske NA-verdier (NS-EN 1995-1-1+NA, NS-EN 1990+NA). Alle verdier skal verifiseres før bruk.",
+  "verified": false,
+  "todo": "TODO verifiser alle verdier mot NA.",
+  "gammaM": {
+    "solid": 1.25,
+    "glulam": 1.15,
+    "lvl": 1.2
+  },
+  "kmod": {
+    "solid": {
+      "1": {
+        "P": 0.6,
+        "L": 0.7,
+        "M": 0.8,
+        "S": 0.9,
+        "I": 1.1
+      },
+      "2": {
+        "P": 0.6,
+        "L": 0.7,
+        "M": 0.8,
+        "S": 0.9,
+        "I": 1.1
+      },
+      "3": {
+        "P": 0.5,
+        "L": 0.55,
+        "M": 0.65,
+        "S": 0.7,
+        "I": 0.9
+      }
+    },
+    "glulam": {
+      "1": {
+        "P": 0.6,
+        "L": 0.7,
+        "M": 0.8,
+        "S": 0.9,
+        "I": 1.1
+      },
+      "2": {
+        "P": 0.6,
+        "L": 0.7,
+        "M": 0.8,
+        "S": 0.9,
+        "I": 1.1
+      },
+      "3": {
+        "P": 0.5,
+        "L": 0.55,
+        "M": 0.65,
+        "S": 0.7,
+        "I": 0.9
+      }
+    },
+    "lvl": {
+      "1": {
+        "P": 0.6,
+        "L": 0.7,
+        "M": 0.8,
+        "S": 0.9,
+        "I": 1.1
+      },
+      "2": {
+        "P": 0.6,
+        "L": 0.7,
+        "M": 0.8,
+        "S": 0.9,
+        "I": 1.1
+      },
+      "3": {
+        "P": 0.5,
+        "L": 0.55,
+        "M": 0.65,
+        "S": 0.7,
+        "I": 0.9
+      }
+    }
+  },
+  "kdef": {
+    "solid": {
+      "1": 0.6,
+      "2": 0.8,
+      "3": 2.0
+    },
+    "glulam": {
+      "1": 0.6,
+      "2": 0.8,
+      "3": 2.0
+    },
+    "lvl": {
+      "1": 0.6,
+      "2": 0.8,
+      "3": 2.0
+    }
+  },
+  "kh": {
+    "solid": {
+      "hRef": 150,
+      "exponent": 0.2,
+      "max": 1.3
+    },
+    "glulam": {
+      "hRef": 600,
+      "exponent": 0.1,
+      "max": 1.1
+    },
+    "lvl": {
+      "hRef": 300,
+      "exponent": 0.12,
+      "max": 1.2,
+      "todo": "TODO verifiser: for LVL er eksponenten s/2 fra produsentdokumentasjon."
+    }
+  },
+  "kcr": 0.67,
+  "kc90": {
+    "solid": 1.25,
+    "glulam": 1.5,
+    "default": 1.0
+  },
+  "loadDuration": {
+    "G": "P",
+    "Q_A": "M",
+    "Q_B": "M",
+    "Q_C": "M",
+    "Q_D": "M",
+    "Q_E": "L",
+    "Q_H": "S",
+    "S": "S",
+    "W": "S",
+    "todo": "TODO verifiser: hvordan NA klassifiserer snø (S) og vind (W)."
+  },
+  "psi": {
+    "Q_A": {
+      "psi0": 0.7,
+      "psi1": 0.5,
+      "psi2": 0.3
+    },
+    "Q_B": {
+      "psi0": 0.7,
+      "psi1": 0.5,
+      "psi2": 0.3
+    },
+    "Q_C": {
+      "psi0": 0.7,
+      "psi1": 0.7,
+      "psi2": 0.6
+    },
+    "Q_D": {
+      "psi0": 0.7,
+      "psi1": 0.7,
+      "psi2": 0.6
+    },
+    "Q_E": {
+      "psi0": 1.0,
+      "psi1": 0.9,
+      "psi2": 0.8
+    },
+    "Q_H": {
+      "psi0": 0.0,
+      "psi1": 0.0,
+      "psi2": 0.0
+    },
+    "S": {
+      "psi0": 0.7,
+      "psi1": 0.5,
+      "psi2": 0.2
+    },
+    "W": {
+      "psi0": 0.6,
+      "psi1": 0.2,
+      "psi2": 0.0
+    }
+  },
+  "partialFactors": {
+    "eq610a": {
+      "gammaG": 1.35,
+      "gammaQ": 1.5,
+      "useCombinationFactor": true
+    },
+    "eq610b": {
+      "gammaG": 1.35,
+      "xi": 0.89,
+      "gammaQ": 1.5
+    },
+    "gammaGfav": 1.0
+  },
+  "KFI": {
+    "CC1": 0.9,
+    "CC2": 1.0,
+    "CC3": 1.1
+  },
+  "deflectionLimits": {
+    "inst": 300,
+    "fin": 200,
+    "netFin": 250,
+    "todo": "TODO verifiser: anbefalte grenser L/x (NA tabell 7.2) og prosjektets krav."
+  }
+}
