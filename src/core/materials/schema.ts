@@ -49,7 +49,17 @@ const mm = z.number().int().positive();
 export const DimensionsFileSchema = z.object({
   version: z.string(),
   todo: z.string().optional(),
-  glulam: z.object({ widths: z.array(mm).min(1), heights: z.array(mm).min(1) }),
+  glulam: z.object({
+    source: z.string(),
+    url: z.string().optional(),
+    material: z.string(),
+    species: z.string(),
+    sections: z
+      .array(z.object({ b: mm, h: mm, stock: z.boolean(), nobb: z.string().optional() }))
+      .min(1),
+    composite: z.object({ maxMembers: z.number().int().min(1).max(3), note: z.string() }),
+    todo: z.string().optional(),
+  }),
   solid: z.array(z.tuple([mm, mm])).min(1),
 });
 export type DimensionsFile = z.infer<typeof DimensionsFileSchema>;

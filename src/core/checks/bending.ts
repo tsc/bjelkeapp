@@ -41,6 +41,10 @@ export function bendingCheck(a: BeamAnalysis): CheckResult {
         substituted: `W_y = \\frac{${tex(section.b)} \\cdot ${tex(h)}^2}{6} = ${tex(section.Wy)}\\ \\text{mm}^3`,
         value: section.Wy,
         unit: 'mm³',
+        note:
+          a.beam.section.members && a.beam.section.members.length > 1
+            ? `Sammensatt av ${a.beam.section.members.join(' + ')} mm, regnet som limt til ett tverrsnitt.`
+            : undefined,
       },
       {
         id: 'bending-sigma',

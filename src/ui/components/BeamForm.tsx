@@ -4,6 +4,13 @@ import { kN, kNm2, m } from '../../core/units';
 import { categoryLabel, durationText } from '../labels';
 import { NumberField } from './NumberField';
 import { DEFAULT_SUPPORT_LENGTH } from '../../core/beam';
+import {
+  catalogHeights,
+  catalogWidths,
+  findCatalogSection,
+  glulamCatalog,
+  membersLabel,
+} from '../../core/sections/catalog';
 
 type Props = {
   beam: Beam;
@@ -18,6 +25,12 @@ const mm = { toDisplay: m.fromMm, fromDisplay: m.toMm };
 
 export function BeamForm({ beam, onChange, onFindHeight, findHeightResult }: Props) {
   const set = (patch: Partial<Beam>) => onChange({ ...beam, ...patch });
+  const setSection = (b: number, h: number) => {
+    // Behold sammensetningen hvis den fortsatt gir samme bredde, ellers velg fra katalogen.
+    const keep = beam.section.members && beam.section.members.reduce((x, y) => x + y, 0) === b;
+    const members = keep ? beam.section.members : findCatalogSection(b, h)?.members;
+    set({ section: { b, h, members: members && members.length > 1 ? members : undefined } });
+  };
   const material = findMaterial(beam.material);
   const isGlulam = material?.type === 'glulam';
   const nSupports = beam.system.kind === 'simple' ? 2 : 3;
@@ -57,29 +70,33 @@ export function BeamForm({ beam, onChange, onFindHeight, findHeightResult }: Pro
             </optgroup>
           </select>
         </label>
+        {isGlulam && <CatalogPicker beam={beam} onChange={onChange} />}
         <div className="row">
           <NumberField
             label="Bredde b"
             unit="mm"
             value={beam.section.b}
             list={isGlulam ? 'gl-widths' : 'solid-widths'}
-            onChange={(b) => b && set({ section: { ...beam.section, b } })}
+            onChange={(b) => b && setSection(b, beam.section.h)}
           />
           <NumberField
             label="Høyde h"
             unit="mm"
             value={beam.section.h}
             list={isGlulam ? 'gl-heights' : 'solid-heights'}
-            onChange={(h) => h && set({ section: { ...beam.section, h } })}
+            onChange={(h) => h && setSection(beam.section.b, h)}
           />
         </div>
+        {isGlulam && (
+          <CatalogInfo b={beam.section.b} h={beam.section.h} members={beam.section.members} />
+        )}
         <datalist id="gl-widths">
-          {dimensionsData.glulam.widths.map((w) => (
-            <option key={w} value={w} />
+          {catalogWidths().map(({ b, members }) => (
+            <option key={b} value={b} label={membersLabel(members) || undefined} />
           ))}
         </datalist>
         <datalist id="gl-heights">
-          {dimensionsData.glulam.heights.map((h) => (
+          {catalogHeights(beam.section.b).map((h) => (
             <option key={h} value={h} />
           ))}
         </datalist>
@@ -460,5 +477,63 @@ function LoadRow({
         ✕
       </button>
     </div>
+  );
+}
+
+const catalogKey = (b: number, h: number, members: number[]) => `${b}x${h}:${members.join('+')}`;
+
+function CatalogPicker({ beam, onChange }: { beam: Beam; onChange: (b: Beam) => void }) {
+  const current = findCatalogSection(beam.section.b, beam.section.h, beam.section.members);
+  const byWidth = new Map<string, typeof glulamCatalog>();
+  for (const s of glulamCatalog) {
+    const k = `${s.b} mm${s.members.length > 1 ? ` (${membersLabel(s.members)})` : ''}`;
+    byWidth.set(k, [...(byWidth.get(k) ?? []), s]);
+  }
+  return (
+    <label className="field">
+      <span className="field-label">
+        Standard limtre ({dimensionsData.glulam.species}, {dimensionsData.glulam.material})
+      </span>
+      <select
+        value={current ? catalogKey(current.b, current.h, current.members) : ''}
+        onChange={(e) => {
+          const s = glulamCatalog.find((c) => catalogKey(c.b, c.h, c.members) === e.target.value);
+          if (!s) return;
+          onChange({
+            ...beam,
+            material: dimensionsData.glulam.material,
+            section: { b: s.b, h: s.h, members: s.members.length > 1 ? s.members : undefined },
+          });
+        }}
+      >
+        <option value="">Egendefinert dimensjon</option>
+        {[...byWidth].map(([label, list]) => (
+          <optgroup key={label} label={label}>
+            {list.map((s) => (
+              <option key={catalogKey(s.b, s.h, s.members)} value={catalogKey(s.b, s.h, s.members)}>
+                {s.b}×{s.h}
+                {s.members.length > 1 ? ` (${membersLabel(s.members)})` : ''}
+                {s.stock ? ' · lager' : ''}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function CatalogInfo({ b, h, members }: { b: number; h: number; members?: number[] }) {
+  const s = findCatalogSection(b, h, members);
+  if (!s)
+    return <p className="hint">Ikke i standardlista. Andre dimensjoner avtales med leverandør.</p>;
+  const parts =
+    s.members.length > 1 ? `Sammensatt ${membersLabel(s.members)} mm, regnet som limt. ` : '';
+  return (
+    <p className="hint">
+      {parts}
+      {s.stock ? 'Lagervare' : 'Ikke lagerført (ca. 1–2 uker produksjonstid)'} · NOBB{' '}
+      {s.nobb.join(' + ')}
+    </p>
   );
 }
