@@ -754,3 +754,16 @@ select {
 .proposal-bar .row > select {
   flex: 1 1 100%;
 }
+.proposal-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.proposal-result .dim {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
