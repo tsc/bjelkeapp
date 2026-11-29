@@ -1,31 +1,23 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { listMaterials, naData } from '../../core/materials';
-import type {
-  Beam,
-  ConsequenceClass,
-  Project,
-  ProjectSettings,
-  ServiceClass,
-} from '../../core/model';
+import type { Beam, ConsequenceClass, ProjectSettings, ServiceClass } from '../../core/model';
 import type { VariableCategory } from '../../core/overrides';
 import {
   applyBulk,
-  createProject,
   duplicateBeam,
   newBeam,
-  parseProject,
   serializeProject,
   summarizeBeam,
   type BeamSummary,
 } from '../../core/project';
 import { formatNumber } from '../../core/units';
 import { LoadFactors } from '../components/LoadFactors';
-import { exampleProject } from '../example';
+import { ProjectList } from '../components/ProjectList';
+import type { ProjectsApi } from '../useProject';
 import { utilClass } from '../labels';
 
 type Props = {
-  project: Project;
-  onChange: (p: Project) => void;
+  api: ProjectsApi;
   onOpenBeam: (id: string) => void;
 };
 
@@ -85,7 +77,8 @@ function cachedSummary(b: Beam, settings: ProjectSettings): BeamSummary {
   return s;
 }
 
-export function ProjectPage({ project, onChange, onOpenBeam }: Props) {
+export function ProjectPage({ api, onOpenBeam }: Props) {
+  const { project, setProject: onChange } = api;
   const { settings } = project;
   const setSettings = (s: Partial<ProjectSettings>) =>
     onChange({ ...project, settings: { ...settings, ...s } });
@@ -99,8 +92,6 @@ export function ProjectPage({ project, onChange, onOpenBeam }: Props) {
   const [filter, setFilter] = useState('');
   const [show, setShow] = useState<'all' | 'warn' | 'bad'>('all');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'name', dir: 1 });
-  const [fileError, setFileError] = useState<string>();
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const sortValue = (b: Beam): string | number => {
     const s = summaries.get(b.id)!;
@@ -186,6 +177,7 @@ export function ProjectPage({ project, onChange, onOpenBeam }: Props) {
 
   return (
     <div className="project-page">
+      <ProjectList api={api} />
       <section className="card">
         <div className="row">
           <label className="field grow">
@@ -224,66 +216,11 @@ export function ProjectPage({ project, onChange, onOpenBeam }: Props) {
         </div>
         <div className="row">
           <button type="button" onClick={() => download(project.name, serializeProject(project))}>
-            Lagre prosjekt (JSON)
+            Lagre som fil (JSON)
           </button>
-          <button type="button" onClick={() => fileInput.current?.click()}>
-            Åpne prosjekt …
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (
-                project.beams.length &&
-                !confirm('Starte et nytt, tomt prosjekt? Lagre først hvis du vil beholde dette.')
-              )
-                return;
-              const p = createProject();
-              onChange({ ...p, beams: [newBeam([])] });
-              setSelected(new Set());
-            }}
-          >
-            Nytt prosjekt
-          </button>
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              if (confirm('Erstatte prosjektet med eksempelprosjektet?')) onChange(exampleProject);
-            }}
-          >
-            Last eksempel
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (!f) return;
-              try {
-                const p = parseProject(await f.text());
-                if (
-                  project.beams.length &&
-                  !confirm(
-                    `Åpne «${p.name}» (${p.beams.length} bjelker) og erstatte dette prosjektet?`,
-                  )
-                )
-                  return;
-                onChange(p);
-                setSelected(new Set());
-                setFileError(undefined);
-              } catch (err) {
-                setFileError(err instanceof Error ? err.message : String(err));
-              }
-            }}
-          />
         </div>
-        {fileError && <p className="warn">⚠ {fileError}</p>}
         <p className="hint">
-          Prosjektet lagres automatisk i nettleseren. Lagre som fil for å ta vare på det eller dele
-          det.
+          Endringer lagres automatisk. «Lagre som fil» gir en kopi du kan ta vare på eller dele.
         </p>
       </section>
 
