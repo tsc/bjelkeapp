@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { analyzeBeam } from '../../core/beam';
 import type { Beam, ProjectSettings } from '../../core/model';
-import { findMinimumHeight, findMinimumWidth } from '../../core/optimize';
-import { membersLabel } from '../../core/sections';
 import { BeamForm } from '../components/BeamForm';
 import { Results } from '../components/Results';
 
@@ -15,11 +13,6 @@ type Props = {
 };
 
 export function BeamPage({ beam, beams, settings, onChange, onSelect }: Props) {
-  const [optimizeResult, setOptimizeResult] = useState<string>();
-  const setBeam = (b: Beam) => {
-    onChange(b);
-    setOptimizeResult(undefined);
-  };
   const result = useMemo(() => {
     try {
       return { a: analyzeBeam(beam, settings) };
@@ -43,35 +36,7 @@ export function BeamPage({ beam, beams, settings, onChange, onSelect }: Props) {
         </label>
       </div>
       <div className="beam-page">
-        <BeamForm
-          beam={beam}
-          settings={settings}
-          onChange={setBeam}
-          optimizeResult={optimizeResult}
-          onOptimize={(lock) => {
-            // Låst bredde → finn minste høyde; låst høyde → finn minste bredde.
-            const s =
-              lock === 'width'
-                ? findMinimumHeight(beam, settings)
-                : findMinimumWidth(beam, settings);
-            if (!s) {
-              setOptimizeResult(
-                lock === 'width'
-                  ? `Ingen standardhøyde går med bredde ${beam.section.b} mm.`
-                  : `Ingen standardbredde går med høyde ${beam.section.h} mm.`,
-              );
-              return;
-            }
-            const members = s.members.length > 1 ? s.members : undefined;
-            onChange({ ...beam, section: { b: s.b, h: s.h, members } });
-            const comp = members ? ` (${membersLabel(members)})` : '';
-            setOptimizeResult(
-              lock === 'width'
-                ? `Minste høyde med bredde ${s.b}${comp}: ${s.h} mm.`
-                : `Minste bredde med høyde ${s.h}: ${s.b} mm${comp}.`,
-            );
-          }}
-        />
+        <BeamForm beam={beam} settings={settings} onChange={onChange} />
         <div>
           {'error' in result ? (
             <p className="warn">⚠ {result.error}</p>

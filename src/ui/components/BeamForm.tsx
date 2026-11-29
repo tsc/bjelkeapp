@@ -11,7 +11,7 @@ import { kN, kNm2, m } from '../../core/units';
 import { categoryLabel, durationText, vibrationCriterionLabel } from '../labels';
 import { NumberField } from './NumberField';
 import { DEFAULT_SUPPORT_LENGTH } from '../../core/beam';
-import { SectionPicker, type Lock } from './SectionPicker';
+import { SectionPicker } from './SectionPicker';
 import { LoadFactors } from './LoadFactors';
 import { DEFAULT_VIBRATION_CRITERION, type VibrationCriterion } from '../../core/model';
 import { applyOverrides, type VariableCategory } from '../../core/overrides';
@@ -19,8 +19,6 @@ import { applyOverrides, type VariableCategory } from '../../core/overrides';
 type Props = {
   beam: Beam;
   onChange: (b: Beam) => void;
-  onOptimize: (lock: Lock) => void;
-  optimizeResult?: string;
   settings: ProjectSettings;
 };
 
@@ -28,7 +26,7 @@ const categories = Object.keys(categoryLabel) as LoadCategory[];
 const newId = () => Math.random().toString(36).slice(2, 9);
 const mm = { toDisplay: m.fromMm, fromDisplay: m.toMm };
 
-export function BeamForm({ beam, onChange, onOptimize, optimizeResult, settings }: Props) {
+export function BeamForm({ beam, onChange, settings }: Props) {
   const set = (patch: Partial<Beam>) => onChange({ ...beam, ...patch });
   const nSupports = beam.system.kind === 'simple' ? 2 : 3;
   const supports = Array.from(
@@ -67,12 +65,7 @@ export function BeamForm({ beam, onChange, onOptimize, optimizeResult, settings 
             </optgroup>
           </select>
         </label>
-        <SectionPicker
-          beam={beam}
-          onChange={onChange}
-          onOptimize={onOptimize}
-          optimizeResult={optimizeResult}
-        />
+        <SectionPicker beam={beam} onChange={onChange} projectSettings={settings} />
       </section>
 
       <section className="card">

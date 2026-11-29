@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dimensionsData, findMaterial } from '../../core/materials';
-import type { Beam } from '../../core/model';
+import type { Beam, ProjectSettings } from '../../core/model';
+import { BeamProposal } from './BeamProposal';
 import {
   compositions,
   membersLabel,
@@ -11,13 +12,10 @@ import {
 } from '../../core/sections';
 import { NumberField } from './NumberField';
 
-export type Lock = 'width' | 'height';
-
 type Props = {
   beam: Beam;
   onChange: (b: Beam) => void;
-  onOptimize: (lock: Lock) => void;
-  optimizeResult?: string;
+  projectSettings: ProjectSettings;
 };
 
 const sectionOf = (s: StandardSection): Beam['section'] => ({
@@ -27,12 +25,11 @@ const sectionOf = (s: StandardSection): Beam['section'] => ({
 });
 
 /** Velg bjelkemål: standardmål (bredde og høyde fra lister) eller egendefinert, og finn minste mål som går. */
-export function SectionPicker({ beam, onChange, onOptimize, optimizeResult }: Props) {
+export function SectionPicker({ beam, onChange, projectSettings }: Props) {
   const type = findMaterial(beam.material)?.type ?? 'glulam';
   const { b, h, members } = beam.section;
   const current = preferred(type, b, h, members);
   const [mode, setMode] = useState<'standard' | 'custom'>(current ? 'standard' : 'custom');
-  const [lock, setLock] = useState<Lock>('width');
   const setSection = (section: Beam['section']) => onChange({ ...beam, section });
   /** Egendefinert mål: bruk sammensetning fra katalogen hvis målet finnes der. */
   const setCustom = (nb: number, nh: number) => {
@@ -146,31 +143,7 @@ export function SectionPicker({ beam, onChange, onOptimize, optimizeResult }: Pr
 
       <SectionInfo type={type} s={current} />
 
-      <div className="optimize">
-        <span className="field-label">Finn minste mål som går (η ≤ 1)</span>
-        <div className="row">
-          <div className="segmented compact">
-            <button
-              type="button"
-              className={lock === 'width' ? 'active' : ''}
-              onClick={() => setLock('width')}
-            >
-              🔒 Bredde {b}
-            </button>
-            <button
-              type="button"
-              className={lock === 'height' ? 'active' : ''}
-              onClick={() => setLock('height')}
-            >
-              🔒 Høyde {h}
-            </button>
-          </div>
-          <button type="button" onClick={() => onOptimize(lock)}>
-            Finn minste {lock === 'width' ? 'høyde' : 'bredde'}
-          </button>
-        </div>
-        {optimizeResult && <p className="hint">{optimizeResult}</p>}
-      </div>
+      <BeamProposal beam={beam} settings={projectSettings} onApply={onChange} />
     </div>
   );
 }
