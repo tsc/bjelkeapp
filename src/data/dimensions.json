@@ -1,12 +1,258 @@
 {
   "version": "0.1.0",
-  "todo": "TODO verifiser mot leverand\u00f8rens lagerliste (f.eks. Moelven).",
+  "todo": "TODO verifiser mot leverandørens lagerliste (f.eks. Moelven).",
   "glulam": {
-    "widths": [42, 66, 90, 115, 140, 165, 190, 215],
-    "heights": [
-      90, 135, 180, 225, 270, 315, 360, 405, 450, 495, 540, 585, 630, 675, 720, 765, 810, 855, 900,
-      945, 990, 1035, 1080, 1125, 1170, 1215, 1260, 1305, 1350
-    ]
+    "source": "Moelven Limtre: Dimensjoner limtre pr. 1. april 2024 (gran)",
+    "url": "https://www.moelven.com/globalassets/moelven-limtre/pdf-dimensjoner/dimensjoner-limtre-pr.-1.-april-2024.2.pdf",
+    "material": "GL30c",
+    "species": "gran",
+    "sections": [
+      {
+        "b": 90,
+        "h": 90,
+        "stock": true,
+        "nobb": "25681818"
+      },
+      {
+        "b": 90,
+        "h": 135,
+        "stock": true,
+        "nobb": "25823014"
+      },
+      {
+        "b": 90,
+        "h": 180,
+        "stock": true,
+        "nobb": "25681826"
+      },
+      {
+        "b": 90,
+        "h": 225,
+        "stock": true,
+        "nobb": "25681834"
+      },
+      {
+        "b": 90,
+        "h": 270,
+        "stock": true,
+        "nobb": "25681842"
+      },
+      {
+        "b": 90,
+        "h": 315,
+        "stock": true,
+        "nobb": "25681859"
+      },
+      {
+        "b": 90,
+        "h": 360,
+        "stock": true,
+        "nobb": "25681867"
+      },
+      {
+        "b": 90,
+        "h": 405,
+        "stock": true,
+        "nobb": "25681875"
+      },
+      {
+        "b": 90,
+        "h": 450,
+        "stock": true,
+        "nobb": "26166124"
+      },
+      {
+        "b": 90,
+        "h": 495,
+        "stock": false,
+        "nobb": "26166157"
+      },
+      {
+        "b": 90,
+        "h": 540,
+        "stock": false,
+        "nobb": "26166165"
+      },
+      {
+        "b": 90,
+        "h": 585,
+        "stock": false,
+        "nobb": "26240952"
+      },
+      {
+        "b": 90,
+        "h": 630,
+        "stock": false,
+        "nobb": "26240978"
+      },
+      {
+        "b": 115,
+        "h": 90,
+        "stock": false,
+        "nobb": "25681982"
+      },
+      {
+        "b": 115,
+        "h": 115,
+        "stock": true,
+        "nobb": "25681883"
+      },
+      {
+        "b": 115,
+        "h": 135,
+        "stock": true,
+        "nobb": "25823733"
+      },
+      {
+        "b": 115,
+        "h": 180,
+        "stock": true,
+        "nobb": "25986761"
+      },
+      {
+        "b": 115,
+        "h": 225,
+        "stock": true,
+        "nobb": "25681891"
+      },
+      {
+        "b": 115,
+        "h": 270,
+        "stock": true,
+        "nobb": "26093484"
+      },
+      {
+        "b": 115,
+        "h": 315,
+        "stock": true,
+        "nobb": "25681909"
+      },
+      {
+        "b": 115,
+        "h": 360,
+        "stock": true,
+        "nobb": "26166116"
+      },
+      {
+        "b": 115,
+        "h": 405,
+        "stock": true,
+        "nobb": "25681917"
+      },
+      {
+        "b": 115,
+        "h": 450,
+        "stock": true,
+        "nobb": "26166132"
+      },
+      {
+        "b": 115,
+        "h": 495,
+        "stock": true,
+        "nobb": "25681925"
+      },
+      {
+        "b": 115,
+        "h": 540,
+        "stock": false,
+        "nobb": "26240937"
+      },
+      {
+        "b": 115,
+        "h": 585,
+        "stock": false,
+        "nobb": "26240960"
+      },
+      {
+        "b": 115,
+        "h": 630,
+        "stock": false,
+        "nobb": "26240986"
+      },
+      {
+        "b": 140,
+        "h": 90,
+        "stock": false,
+        "nobb": "26241018"
+      },
+      {
+        "b": 140,
+        "h": 135,
+        "stock": true,
+        "nobb": "25681933"
+      },
+      {
+        "b": 140,
+        "h": 180,
+        "stock": true,
+        "nobb": "26092353"
+      },
+      {
+        "b": 140,
+        "h": 225,
+        "stock": true,
+        "nobb": "25681941"
+      },
+      {
+        "b": 140,
+        "h": 270,
+        "stock": true,
+        "nobb": "26093492"
+      },
+      {
+        "b": 140,
+        "h": 315,
+        "stock": true,
+        "nobb": "25681958"
+      },
+      {
+        "b": 140,
+        "h": 360,
+        "stock": true,
+        "nobb": "22131957"
+      },
+      {
+        "b": 140,
+        "h": 405,
+        "stock": true,
+        "nobb": "25681966"
+      },
+      {
+        "b": 140,
+        "h": 450,
+        "stock": true,
+        "nobb": "26166140"
+      },
+      {
+        "b": 140,
+        "h": 495,
+        "stock": true,
+        "nobb": "26855635"
+      },
+      {
+        "b": 140,
+        "h": 540,
+        "stock": true,
+        "nobb": "26240945"
+      },
+      {
+        "b": 140,
+        "h": 585,
+        "stock": true,
+        "nobb": "25681974"
+      },
+      {
+        "b": 140,
+        "h": 630,
+        "stock": true,
+        "nobb": "26240994"
+      }
+    ],
+    "composite": {
+      "maxMembers": 2,
+      "note": "Bredere bjelker settes sammen av standardbredder, f.eks. 2×90 = 180 mm eller 90+115 = 205 mm. Regnes som limt sammen til ett tverrsnitt."
+    },
+    "todo": "TODO verifiser lagerstatus mot gjeldende liste. Andre bredder og høyder avtales med leverandør."
   },
   "solid": [
     [36, 98],

@@ -34,3 +34,6 @@ export function rectSection(b: number, h: number): RectSection {
     As: SHEAR_COEFFICIENT * b * h,
   };
 }
+
+export * from './catalog';
+export * from './standard';

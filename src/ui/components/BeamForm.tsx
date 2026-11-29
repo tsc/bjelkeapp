@@ -1,25 +1,24 @@
-import { dimensionsData, findMaterial, listMaterials, naData } from '../../core/materials';
+import { listMaterials, naData } from '../../core/materials';
 import type { Beam, Load, LoadCase, LoadCategory, ServiceClass } from '../../core/model';
 import { kN, kNm2, m } from '../../core/units';
 import { categoryLabel, durationText } from '../labels';
 import { NumberField } from './NumberField';
 import { DEFAULT_SUPPORT_LENGTH } from '../../core/beam';
+import { SectionPicker, type Lock } from './SectionPicker';
 
 type Props = {
   beam: Beam;
   onChange: (b: Beam) => void;
-  onFindHeight: () => void;
-  findHeightResult?: string;
+  onOptimize: (lock: Lock) => void;
+  optimizeResult?: string;
 };
 
 const categories = Object.keys(categoryLabel) as LoadCategory[];
 const newId = () => Math.random().toString(36).slice(2, 9);
 const mm = { toDisplay: m.fromMm, fromDisplay: m.toMm };
 
-export function BeamForm({ beam, onChange, onFindHeight, findHeightResult }: Props) {
+export function BeamForm({ beam, onChange, onOptimize, optimizeResult }: Props) {
   const set = (patch: Partial<Beam>) => onChange({ ...beam, ...patch });
-  const material = findMaterial(beam.material);
-  const isGlulam = material?.type === 'glulam';
   const nSupports = beam.system.kind === 'simple' ? 2 : 3;
   const supports = Array.from(
     { length: nSupports },
@@ -57,50 +56,12 @@ export function BeamForm({ beam, onChange, onFindHeight, findHeightResult }: Pro
             </optgroup>
           </select>
         </label>
-        <div className="row">
-          <NumberField
-            label="Bredde b"
-            unit="mm"
-            value={beam.section.b}
-            list={isGlulam ? 'gl-widths' : 'solid-widths'}
-            onChange={(b) => b && set({ section: { ...beam.section, b } })}
-          />
-          <NumberField
-            label="Høyde h"
-            unit="mm"
-            value={beam.section.h}
-            list={isGlulam ? 'gl-heights' : 'solid-heights'}
-            onChange={(h) => h && set({ section: { ...beam.section, h } })}
-          />
-        </div>
-        <datalist id="gl-widths">
-          {dimensionsData.glulam.widths.map((w) => (
-            <option key={w} value={w} />
-          ))}
-        </datalist>
-        <datalist id="gl-heights">
-          {dimensionsData.glulam.heights.map((h) => (
-            <option key={h} value={h} />
-          ))}
-        </datalist>
-        <datalist id="solid-widths">
-          {[...new Set(dimensionsData.solid.map(([b]) => b))].map((b) => (
-            <option key={b} value={b} />
-          ))}
-        </datalist>
-        <datalist id="solid-heights">
-          {dimensionsData.solid
-            .filter(([b]) => b === beam.section.b)
-            .map(([, h]) => (
-              <option key={h} value={h} />
-            ))}
-        </datalist>
-        <div className="row">
-          <button type="button" onClick={onFindHeight}>
-            Finn minste høyde som går
-          </button>
-          {findHeightResult && <span className="hint">{findHeightResult}</span>}
-        </div>
+        <SectionPicker
+          beam={beam}
+          onChange={onChange}
+          onOptimize={onOptimize}
+          optimizeResult={optimizeResult}
+        />
       </section>
 
       <section className="card">

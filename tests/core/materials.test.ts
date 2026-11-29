@@ -110,10 +110,26 @@ describe('NA-verdier', () => {
 });
 
 describe('dimensjoner', () => {
-  it('limtrehøyder går i lamelltrinn på 45 mm fra 90 til 1350', () => {
-    const h = dimensionsData.glulam.heights;
-    expect(h[0]).toBe(90);
-    expect(h.at(-1)).toBe(1350);
-    for (const x of h) expect(x % 45).toBe(0);
+  it('Moelven gran: bredder 90, 115 og 140, høyder 90–630', () => {
+    const g = dimensionsData.glulam;
+    expect(g.material).toBe('GL30c');
+    expect([...new Set(g.sections.map((s) => s.b))]).toEqual([90, 115, 140]);
+    const h140 = g.sections.filter((s) => s.b === 140).map((s) => s.h);
+    expect(h140[0]).toBe(90);
+    expect(h140.at(-1)).toBe(630);
+    // 115×115 finnes bare i bredde 115
+    expect(g.sections.some((s) => s.b === 90 && s.h === 115)).toBe(false);
+    expect(g.sections.find((s) => s.b === 115 && s.h === 115)?.stock).toBe(true);
+  });
+
+  it('lagerstatus som i lista', () => {
+    const stock = (b: number, h: number) =>
+      dimensionsData.glulam.sections.find((s) => s.b === b && s.h === h)?.stock;
+    expect(stock(90, 450)).toBe(true);
+    expect(stock(90, 495)).toBe(false);
+    expect(stock(115, 495)).toBe(true);
+    expect(stock(115, 540)).toBe(false);
+    expect(stock(140, 90)).toBe(false);
+    expect(stock(140, 630)).toBe(true);
   });
 });

@@ -434,3 +434,19 @@ details summary {
 .formula .katex {
   font-size: 1.05em;
 }
+.section-picker .segmented.compact {
+  margin-bottom: 0;
+  flex: 1 1 auto;
+}
+.section-picker .segmented.compact button {
+  flex: 1;
+}
+.optimize {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 10px;
+}
+.optimize .field-label {
+  display: block;
+  margin-bottom: 6px;
+}

@@ -53,7 +53,8 @@ export type Beam = {
   id: string;
   name: string;
   material: string;
-  section: { b: number; h: number };
+  /** b, h i mm. members: bredder ved sammensatt bjelke, f.eks. [90, 115] (regnes som limt). */
+  section: { b: number; h: number; members?: number[] };
   system: BeamSystem;
   /** Ett opplegg per støtte (2 eller 3). Mangler de, brukes 100 mm. */
   supports?: Support[];
