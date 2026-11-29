@@ -1,6 +1,7 @@
 import { analyzeBeam, defaultSettings } from './beam';
 import { dimensionsData, getMaterial } from './materials';
 import type { Beam, ProjectSettings } from './model';
+import type { MaterialType } from './materials/schema';
 import {
   standardHeights,
   standardWidths,
@@ -8,7 +9,14 @@ import {
   type StandardSection,
 } from './sections/standard';
 
-export type Lock = 'width' | 'height';
+/**
+ * Strategi for forslag:
+ * - 'width': låst bredde, finn minste høyde
+ * - 'height': låst høyde, finn minste bredde
+ * - 'widthFirst': øk bredden til maks før høyden (lavest mulig høyde, så smaleste bredde)
+ * - 'heightFirst': øk høyden til maks før bredden (smaleste bredde, så laveste høyde)
+ */
+export type Lock = 'width' | 'height' | 'widthFirst' | 'heightFirst';
 
 /** Største utnyttelse over alle kontroller. */
 export function maxUtilization(beam: Beam, settings: ProjectSettings = defaultSettings): number {
@@ -73,17 +81,25 @@ function firstThatWorks(
   return undefined;
 }
 
-/** Høyder utover standardlista for limtre (etter avtale), som tverrsnitt uten lagerstatus. */
-function customHeights(beam: Beam, after: number): StandardSection[] {
+/** Høyder utover standardlista for limtre (etter avtale), over `after`, for en gitt bredde. */
+function customHeights(b: number, members: number[], after: number): StandardSection[] {
   const c = dimensionsData.glulam.customHeights;
   if (!c) return [];
-  const members = standardWidths('glulam').find((w) => w.b === beam.section.b)?.members ?? [
-    beam.section.b,
-  ];
   const out: StandardSection[] = [];
   const start = Math.ceil((after + 1) / c.step) * c.step;
-  for (let h = start; h <= c.max; h += c.step)
-    out.push({ b: beam.section.b, h, members, stock: false });
+  for (let h = start; h <= c.max; h += c.step) out.push({ b, h, members, stock: false });
+  return out;
+}
+
+/** Alle tverrsnitt som kan foreslås (ett per b×h, foretrukket sammensetning). */
+function allSections(type: MaterialType, extended: boolean): StandardSection[] {
+  const out: StandardSection[] = [];
+  for (const w of standardWidths(type)) {
+    const hs = standardHeights(type, w.b);
+    out.push(...hs);
+    if (extended && type === 'glulam')
+      out.push(...customHeights(w.b, w.members, Math.max(0, ...hs.map((x) => x.h))));
+  }
   return out;
 }
 
@@ -109,10 +125,15 @@ export function findMinimumWidth(
 }
 
 export type ProposalOptions = {
-  /** Ta med limtrehøyder utover standardlista (bare med låst bredde). */
+  /** Ta med limtrehøyder utover standardlista. */
   extendedHeights?: boolean;
   /** Kontrollgruppene som skal holde (standard: alle). Uten 'bearing' oppgis nødvendig opplegglengde. */
   groups?: CheckGroup[];
+  /** Største tillatte bredde og høyde i mm. */
+  maxWidth?: number;
+  maxHeight?: number;
+  /** Bare mål som er minst like brede og høye som bjelken nå (gjelder bredde først / høyde først). */
+  notSmaller?: boolean;
 };
 
 export type Proposal =
@@ -131,42 +152,96 @@ export type Proposal =
     }
   | { ok: false; reason: string };
 
-/** Foreslå minste mål som går, med låst bredde (finn høyde) eller låst høyde (finn bredde). */
+/** Grupper tverrsnitt i rader etter nøkkel, sortert stigende på nøkkel og innen rad på `inner`. */
+function rows(list: StandardSection[], key: 'b' | 'h', inner: 'b' | 'h'): StandardSection[][] {
+  const m = new Map<number, StandardSection[]>();
+  for (const s of list) m.set(s[key], [...(m.get(s[key]) ?? []), s]);
+  return [...m.entries()]
+    .sort(([x], [y]) => x - y)
+    .map(([, r]) => r.sort((x, y) => x[inner] - y[inner]));
+}
+
+/** Foreslå minste mål som går etter valgt strategi. */
 export function proposeSection(
   beam: Beam,
   settings: ProjectSettings = defaultSettings,
   lock: Lock,
   opts: ProposalOptions = {},
 ): Proposal {
-  let type;
+  let type: MaterialType;
   try {
     type = getMaterial(beam.material).type;
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : String(e) };
   }
   const { b, h } = beam.section;
-  let candidates: StandardSection[];
-  if (lock === 'width') {
-    candidates = standardHeights(type, b);
-    if (opts.extendedHeights && type === 'glulam') {
-      const maxStd = Math.max(0, ...candidates.map((c) => c.h));
-      candidates = [...candidates, ...customHeights(beam, maxStd)];
-    }
-    if (candidates.length === 0)
-      return { ok: false, reason: `Ingen standardhøyder for bredde ${b} mm.` };
-  } else {
-    candidates = standardWidthsForHeight(type, h);
-    if (candidates.length === 0)
-      return { ok: false, reason: `Ingen standardbredder for høyde ${h} mm.` };
-  }
   const groups = opts.groups?.length ? opts.groups : ALL_GROUPS;
-  const hit = firstThatWorks(beam, candidates, settings, groups);
+  const grow = !!opts.notSmaller && (lock === 'widthFirst' || lock === 'heightFirst');
+  const within = (s: StandardSection) =>
+    (!grow || (s.b >= b && s.h >= h)) &&
+    (opts.maxWidth === undefined || s.b <= opts.maxWidth) &&
+    (opts.maxHeight === undefined || s.h <= opts.maxHeight);
+  const test = (s: StandardSection) => firstThatWorks(beam, [s], settings, groups);
+
+  let candidates: StandardSection[];
+  let hit: Hit | undefined;
+  if (lock === 'width' || lock === 'height') {
+    if (lock === 'width') {
+      candidates = standardHeights(type, b);
+      if (opts.extendedHeights && type === 'glulam') {
+        const members = standardWidths('glulam').find((w) => w.b === b)?.members ?? [b];
+        candidates = [
+          ...candidates,
+          ...customHeights(b, members, Math.max(0, ...candidates.map((c) => c.h))),
+        ];
+      }
+      candidates = candidates.filter(within);
+      if (candidates.length === 0)
+        return { ok: false, reason: `Ingen standardhøyder for bredde ${b} mm.` };
+    } else {
+      candidates = standardWidthsForHeight(type, h).filter(within);
+      if (candidates.length === 0)
+        return { ok: false, reason: `Ingen standardbredder for høyde ${h} mm.` };
+    }
+    hit = firstThatWorks(beam, candidates, settings, groups);
+  } else {
+    candidates = allSections(type, !!opts.extendedHeights).filter(within);
+    if (candidates.length === 0)
+      return {
+        ok: false,
+        reason: grow
+          ? `Ingen standardmål fra dagens ${b}×${h} innenfor maks bredde og høyde.`
+          : 'Ingen standardmål innenfor maks bredde og høyde.',
+      };
+    // Bredde først: rader per høyde (bredder innenfor). Høyde først: rader per bredde (høyder innenfor).
+    const grid = lock === 'widthFirst' ? rows(candidates, 'h', 'b') : rows(candidates, 'b', 'h');
+    for (const row of grid) {
+      // Holder ikke største mål i raden, gjør ingen andre det heller (utnyttelsen avtar med målet).
+      const top = test(row[row.length - 1]);
+      if (!top) continue;
+      let lo = 0;
+      let hi = row.length - 1;
+      hit = top;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        const t = test(row[mid]);
+        if (t) {
+          hit = t;
+          hi = mid;
+        } else lo = mid + 1;
+      }
+      break;
+    }
+  }
+
   if (!hit) {
     const largest = candidates.reduce((x, y) => (y.b * y.h > x.b * x.h ? y : x));
     const range =
       lock === 'width'
         ? `Ingen høyde opp til ${largest.h} mm går med bredde ${b} mm.`
-        : `Ingen bredde opp til ${largest.b} mm går med høyde ${h} mm.`;
+        : lock === 'height'
+          ? `Ingen bredde opp til ${largest.b} mm går med høyde ${h} mm.`
+          : `Ingen mål opp til ${largest.b}×${largest.h} mm går.`;
     let why = '';
     try {
       const a = analyzeBeam(withSection(beam, largest), settings);
@@ -180,12 +255,13 @@ export function proposeSection(
     }
     return { ok: false, reason: range + why };
   }
-  const std = standardHeights(type, hit.section.b).some((s) => s.h === hit.section.h);
+  const found = hit;
+  const std = standardHeights(type, found.section.b).some((s) => s.h === found.section.h);
   return {
     ok: true,
-    ...hit,
+    ...found,
     custom: !std,
-    unchanged: hit.section.b === b && hit.section.h === h,
+    unchanged: found.section.b === b && found.section.h === h,
   };
 }
 

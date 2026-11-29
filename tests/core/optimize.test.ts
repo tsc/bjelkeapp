@@ -174,3 +174,82 @@ describe('foreslå dimensjoner', () => {
     expect(b.section).toEqual({ b: 230, h: 495, members: [115, 115] });
   });
 });
+
+describe('bredde først og høyde først', () => {
+  const heavyish: Beam = {
+    ...beam,
+    section: { b: 140, h: 405 },
+    system: { kind: 'simple', L: 7200 },
+    supports: [{ length: 200 }, { length: 200 }],
+    lateralRestraint: { loadPosition: 'top', fullyRestrained: true },
+  };
+  const all = standardWidths('glulam').flatMap((w) => standardHeights('glulam', w.b));
+  /** Fullt søk i gitt rekkefølge (fasit). */
+  const brute = (order: (x: { b: number; h: number }, y: { b: number; h: number }) => number) =>
+    [...all].sort(order).find(
+      (s) =>
+        maxUtilization({
+          ...heavyish,
+          section: { b: s.b, h: s.h, members: s.members.length > 1 ? s.members : undefined },
+        }) <= 1,
+    );
+
+  it('bredde først gir lavest mulig høyde, så smaleste bredde', () => {
+    const p = proposeSection(heavyish, undefined, 'widthFirst');
+    const f = brute((x, y) => x.h - y.h || x.b - y.b)!;
+    expect(p.ok && [p.section.b, p.section.h]).toEqual([f.b, f.h]);
+  });
+
+  it('høyde først gir smaleste bredde, så laveste høyde', () => {
+    const p = proposeSection(heavyish, undefined, 'heightFirst');
+    const f = brute((x, y) => x.b - y.b || x.h - y.h)!;
+    expect(p.ok && [p.section.b, p.section.h]).toEqual([f.b, f.h]);
+  });
+
+  it('bredde først gir lavere eller lik høyde enn høyde først', () => {
+    const w = proposeSection(heavyish, undefined, 'widthFirst');
+    const h = proposeSection(heavyish, undefined, 'heightFirst');
+    expect(w.ok && h.ok).toBe(true);
+    if (w.ok && h.ok) {
+      expect(w.section.h).toBeLessThanOrEqual(h.section.h);
+      expect(w.section.b).toBeGreaterThanOrEqual(h.section.b);
+    }
+  });
+
+  it('ikke mindre enn dagens mål', () => {
+    const p = proposeSection(heavyish, undefined, 'heightFirst', {
+      notSmaller: true,
+      maxWidth: 140,
+    });
+    expect(p.ok).toBe(true);
+    if (p.ok) {
+      expect(p.section.b).toBe(140);
+      expect(p.section.h).toBeGreaterThanOrEqual(405);
+    }
+    const none = proposeSection(
+      { ...heavyish, section: { b: 280, h: 405, members: [140, 140] } },
+      undefined,
+      'heightFirst',
+      { notSmaller: true, maxWidth: 140 },
+    );
+    expect(none.ok).toBe(false);
+    if (!none.ok)
+      expect(none.reason).toBe(
+        'Ingen standardmål fra dagens 280×405 innenfor maks bredde og høyde.',
+      );
+    const free = proposeSection(heavyish, undefined, 'heightFirst', { maxWidth: 140 });
+    expect(free.ok && free.section.b).toBeLessThan(140);
+  });
+
+  it('respekterer maks bredde og maks høyde', () => {
+    const p = proposeSection(heavyish, undefined, 'widthFirst', { maxWidth: 140 });
+    expect(p.ok).toBe(true);
+    if (p.ok) expect(p.section.b).toBeLessThanOrEqual(140);
+    const q = proposeSection(heavyish, undefined, 'heightFirst', { maxHeight: 540 });
+    expect(q.ok).toBe(true);
+    if (q.ok) expect(q.section.h).toBeLessThanOrEqual(540);
+    const r = proposeSection(heavyish, undefined, 'widthFirst', { maxWidth: 90, maxHeight: 225 });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain('Ingen mål opp til 90×225');
+  });
+});

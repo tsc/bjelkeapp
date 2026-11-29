@@ -12,6 +12,7 @@ import {
 import { membersLabel } from '../../core/sections';
 import { formatNumber } from '../../core/units';
 import { utilClass } from '../labels';
+import { NumberField } from './NumberField';
 import { currentProposal, type Proposals } from '../proposals';
 
 type BarProps = {
@@ -25,6 +26,9 @@ type BarProps = {
 /** Verktøylinje: foreslå minste mål for alle eller valgte bjelker, og bruk forslagene. */
 export function ProposalBar({ project, selectedIds, proposals, setProposals, onApply }: BarProps) {
   const [lock, setLock] = useState<Lock>('width');
+  const [maxWidth, setMaxWidth] = useState<number>();
+  const [maxHeight, setMaxHeight] = useState<number>();
+  const [notSmaller, setNotSmaller] = useState(true);
   const [extended, setExtended] = useState(false);
   const [groups, setGroups] = useState<CheckGroup[]>(ALL_GROUPS);
   const [progress, setProgress] = useState<{ done: number; total: number }>();
@@ -42,7 +46,13 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
       const b = beams[i];
       next.set(b.id, {
         beam: b,
-        p: proposeSection(b, project.settings, lock, { extendedHeights: extended, groups }),
+        p: proposeSection(b, project.settings, lock, {
+          extendedHeights: extended,
+          groups,
+          maxWidth,
+          maxHeight,
+          notSmaller,
+        }),
         groups,
       });
       setProgress({ done: i + 1, total: beams.length });
@@ -63,8 +73,10 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
         <select value={lock} onChange={(e) => setLock(e.target.value as Lock)} aria-label="Lås">
           <option value="width">🔒 Bredde, finn minste høyde</option>
           <option value="height">🔒 Høyde, finn minste bredde</option>
+          <option value="widthFirst">Bredde først: øk bredden til maks, så høyden</option>
+          <option value="heightFirst">Høyde først: øk høyden til maks, så bredden</option>
         </select>
-        {lock === 'width' && (
+        {lock !== 'height' && (
           <label className="check">
             <input
               type="checkbox"
@@ -74,6 +86,34 @@ export function ProposalBar({ project, selectedIds, proposals, setProposals, onA
             Ta med høyder utenfor standardlista
           </label>
         )}
+      </div>
+      {(lock === 'widthFirst' || lock === 'heightFirst') && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={notSmaller}
+            onChange={(e) => setNotSmaller(e.target.checked)}
+          />
+          Ikke mindre enn dagens mål (bare øke bredde og høyde)
+        </label>
+      )}
+      <div className="row">
+        <NumberField
+          label="Maks bredde"
+          unit="mm"
+          optional
+          placeholder="ingen"
+          value={maxWidth}
+          onChange={setMaxWidth}
+        />
+        <NumberField
+          label="Maks høyde"
+          unit="mm"
+          optional
+          placeholder="ingen"
+          value={maxHeight}
+          onChange={setMaxHeight}
+        />
       </div>
       <div className="groups" role="group" aria-label="Kontroller som skal holde">
         <span className="field-label">Kontroller som skal holde:</span>
