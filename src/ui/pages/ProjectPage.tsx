@@ -16,6 +16,7 @@ import { LoadFactors } from '../components/LoadFactors';
 import { ProjectList } from '../components/ProjectList';
 import { ProposalBar, ProposalCell } from '../components/Proposals';
 import { ImportBeams } from '../components/ImportBeams';
+import { StruxmlExport } from '../components/StruxmlExport';
 import { currentProposal, groupsLabel, type Proposals } from '../proposals';
 import type { ProjectsApi } from '../useProject';
 import { utilClass, vibrationCriterionLabel } from '../labels';
@@ -284,6 +285,8 @@ export function ProjectPage({ api, analysis, onOpenBeam, onReport }: Props) {
             Rapport (PDF){ids.length ? ` – ${ids.length} valgt` : ''}
           </button>
         </div>
+
+        <StruxmlExport project={project} analysis={analysis} selectedIds={ids} />
 
         <ImportBeams
           taken={project.beams.map((b) => b.name)}

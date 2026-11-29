@@ -1,0 +1,36 @@
+{
+  "version": "0.1.0",
+  "description": "Oppsett for eksport til FEM-Design struxml. Enheter i filen: m, kN, kN/m, MPa, t/m³.",
+  "verified": false,
+  "todo": "TODO verifiser mot en fil eksportert fra FEM-Design 25 (NA Norge): materialkoder, enheter for material, klimaklasse og stivhet for opplegg.",
+  "struxmlVersion": "01.00.000",
+  "sourceSoftware": "Bjelkeapp",
+  "standard": "EC",
+  "country": "N",
+  "layout": { "spacing": 2000 },
+  "support": {
+    "rigid": 1e10,
+    "note": "Fast opplegg: stiv i x, y og z. Glidelager: fri i x. Vridning holdes ved alle opplegg. Stivhet i kN/m og kNm/rad."
+  },
+  "timber": {
+    "fdMat": 4,
+    "typeCode": { "solid": 0, "glulam": 1, "lvl": 2 },
+    "quality": 0,
+    "ksys": 1,
+    "kcr": 0.67,
+    "todo": "TODO verifiser typeCode og quality mot FEM-Designs materialbibliotek."
+  },
+  "durationClass": {
+    "P": "permanent",
+    "L": "long-term",
+    "M": "medium-term",
+    "S": "short-term",
+    "I": "instantaneous"
+  },
+  "combinationType": {
+    "ULS": "ultimate_ordinary",
+    "SLS-char": "serviceability_characteristic",
+    "SLS-freq": "serviceability_frequent",
+    "SLS-qp": "serviceability_quasi_permanent"
+  }
+}
