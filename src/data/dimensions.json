@@ -249,8 +249,8 @@
       }
     ],
     "composite": {
-      "maxMembers": 2,
-      "note": "Bredere bjelker settes sammen av standardbredder, f.eks. 2×90 = 180 mm eller 90+115 = 205 mm. Regnes som limt sammen til ett tverrsnitt."
+      "maxMembers": 3,
+      "note": "Bredere bjelker settes sammen av standardbredder, f.eks. 2×90 = 180 mm, 90+115 = 205 mm eller 3×140 = 420 mm. Regnes som limt sammen til ett tverrsnitt."
     },
     "todo": "TODO verifiser lagerstatus mot gjeldende liste. Andre bredder og høyder avtales med leverandør.",
     "customHeights": {

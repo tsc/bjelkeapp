@@ -134,6 +134,8 @@ export type ProposalOptions = {
   maxHeight?: number;
   /** Bare mål som er minst like brede og høye som bjelken nå (gjelder bredde først / høyde først). */
   notSmaller?: boolean;
+  /** Største antall deler i en sammensatt bjelke (1 = bare enkeltprofiler). Standard: alle i lista. */
+  maxMembers?: number;
 };
 
 export type Proposal =
@@ -178,6 +180,7 @@ export function proposeSection(
   const groups = opts.groups?.length ? opts.groups : ALL_GROUPS;
   const grow = !!opts.notSmaller && (lock === 'widthFirst' || lock === 'heightFirst');
   const within = (s: StandardSection) =>
+    (opts.maxMembers === undefined || s.members.length <= opts.maxMembers) &&
     (!grow || (s.b >= b && s.h >= h)) &&
     (opts.maxWidth === undefined || s.b <= opts.maxWidth) &&
     (opts.maxHeight === undefined || s.h <= opts.maxHeight);
